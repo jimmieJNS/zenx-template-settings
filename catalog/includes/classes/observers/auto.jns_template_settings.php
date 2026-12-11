@@ -1,0 +1,114 @@
+<?php
+/** Template Settings catalog observer: reCAPTCHA widget+validation, contact-page map. */
+class zcObserverJnsTemplateSettings extends base
+{
+    public function __construct()
+    {
+        $this->attach($this, [
+            'NOTIFY_HTML_HEAD_END',
+            'NOTIFY_CREATE_ACCOUNT_CAPTCHA_CHECK',
+            'NOTIFY_CONTACT_US_CAPTCHA_CHECK',
+            'NOTIFY_FOOTER_END',
+        ]);
+    }
+    private function setting($key, $default = '') { return defined($key) ? constant($key) : $default; }
+    private function recaptchaActive($pageKey)
+    {
+        return $this->setting('JNS_TPL_RECAPTCHA_ENABLED', '0') === '1'
+            && $this->setting($pageKey, '1') === '1'
+            && $this->setting('JNS_TPL_RECAPTCHA_SITE_KEY') !== ''
+            && $this->setting('JNS_TPL_RECAPTCHA_SECRET_KEY') !== '';
+    }
+    private function page()
+    {
+        return $_GET['main_page'] ?? 'index';
+    }
+    public function updateNotifyHtmlHeadEnd(&$class, $eventID, $paramsArray)
+    {
+        $page = $this->page();
+        $active = ($page === 'create_account' && $this->recaptchaActive('JNS_TPL_RECAPTCHA_CREATE_ACCOUNT'))
+            || ($page === 'contact_us' && $this->recaptchaActive('JNS_TPL_RECAPTCHA_CONTACT'));
+        if (!$active) return;
+        $site = htmlspecialchars($this->setting('JNS_TPL_RECAPTCHA_SITE_KEY'), ENT_QUOTES, 'UTF-8');
+        echo '<script src="https://www.google.com/recaptcha/api.js" async defer></script>' . "\n";
+        // Insert inside the form flow: into the template's #jnsRecaptchaSlot
+        // when present (contact form, under Message), otherwise before the
+        // submit button's .buttonRow. Zen Cart submits are often
+        // input[type=image], and appending to the form end left the widget
+        // floating beside/over the footer after the floated button rows.
+        echo '<script>document.addEventListener("DOMContentLoaded",function(){'
+            . 'var f=document.querySelector("form[name=create_account],form[name=contact_us]")||document.querySelector(".centerColumn form");'
+            . 'if(!f||f.querySelector(".g-recaptcha"))return;'
+            . 'var d=document.createElement("div");d.className="g-recaptcha";d.setAttribute("data-sitekey","' . $site . '");'
+            . 'var slot=f.querySelector("#jnsRecaptchaSlot");'
+            . 'if(slot){slot.appendChild(d);return;}'
+            . 'var wrap=document.createElement("div");wrap.className="jns-recaptcha-wrap";wrap.appendChild(d);'
+            . 'var b=f.querySelector("[type=submit],[type=image],button[type=submit]");'
+            . 'var row=b&&b.closest?b.closest(".buttonRow"):null;'
+            . 'if(row&&row.parentNode){row.parentNode.insertBefore(wrap,row);}'
+            . 'else if(b&&b.parentNode){b.parentNode.insertBefore(wrap,b);}'
+            . 'else{var fs=f.querySelector("fieldset:last-of-type");(fs||f).appendChild(wrap);}'
+            . '});</script>' . "\n";
+    }
+    public function updateNotifyFooterEnd(&$class, $eventID, $paramsArray)
+    {
+        // Contact-page Google Map fallback (footer/homepage maps render in template).
+        // The zenX template renders it inside <main> and sets this flag;
+        // only fall back to after-footer output for other templates.
+        if (!empty($GLOBALS['jns_map_rendered'])) return;
+        $isContact = $this->page() === 'contact_us'
+            || ($this->page() === 'page' && (int)($_GET['id'] ?? 0) === 17);
+        if (!$isContact) return;
+        if ($this->setting('JNS_TPL_MAP_ENABLED', '1') !== '1' || $this->setting('JNS_TPL_MAP_ON_CONTACT', '1') !== '1') return;
+        $url = $this->setting('JNS_TPL_MAP_EMBED_URL');
+        // Re-validate at render time; never output stored raw HTML.
+        $p = parse_url($url);
+        $host = strtolower($p['host'] ?? '');
+        $path = $p['path'] ?? '';
+        $ok = ($p['scheme'] ?? '') === 'https' && (($host === 'www.google.com' && strpos($path, '/maps/embed') === 0)
+            || ($host === 'maps.google.com' && ($path === '/maps' || strpos($path, '/maps/embed') === 0)));
+        if (!$ok) return;
+        $h = max(150, min(900, (int)$this->setting('JNS_TPL_MAP_HEIGHT', '350')));
+        $title = htmlspecialchars($this->setting('JNS_TPL_MAP_TITLE', 'Map to our store'), ENT_QUOTES, 'UTF-8');
+        echo '<div class="container-xl pb-4"><div class="ratio" style="--bs-aspect-ratio:0;height:' . $h . 'px">'
+            . '<iframe src="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '" title="' . $title . '" '
+            . 'style="border:0;width:100%;height:100%" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>'
+            . '</div></div>' . "\n";
+    }
+    public function updateNotifyCreateAccountCaptchaCheck(&$class, $eventID, $paramsArray)
+    {
+        if ($this->recaptchaActive('JNS_TPL_RECAPTCHA_CREATE_ACCOUNT')) $this->verify();
+    }
+    public function updateNotifyContactUsCaptchaCheck(&$class, $eventID, $paramsArray)
+    {
+        if ($this->recaptchaActive('JNS_TPL_RECAPTCHA_CONTACT')) $this->verify();
+    }
+    private function verify()
+    {
+        global $messageStack;
+        $token = $_POST['g-recaptcha-response'] ?? '';
+        $ok = false;
+        if ($token !== '') {
+            $ch = curl_init('https://www.google.com/recaptcha/api/siteverify');
+            curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8,
+                CURLOPT_POSTFIELDS => http_build_query([
+                    'secret' => $this->setting('JNS_TPL_RECAPTCHA_SECRET_KEY'),
+                    'response' => $token,
+                    'remoteip' => $_SERVER['REMOTE_ADDR'] ?? '',
+                ])]);
+            $resp = curl_exec($ch);
+            curl_close($ch);
+            $data = json_decode((string)$resp, true);
+            $ok = !empty($data['success']);
+            // Fail safe: if Google is unreachable, do not block real customers.
+            if ($resp === false) $ok = true;
+        }
+        if (!$ok) {
+            $GLOBALS['antiSpam'] = 'spam';
+            if (isset($messageStack)) {
+                $messageStack->add('create_account', 'Please complete the reCAPTCHA check and try again.', 'error');
+                $messageStack->add('contact_us', 'Please complete the reCAPTCHA check and try again.', 'error');
+            }
+        }
+    }
+}
