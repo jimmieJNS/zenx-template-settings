@@ -5,7 +5,7 @@ Settings panel for the zenX template: branding, fonts, colours, labels, feature 
 - **Version:** v1.0.0
 - **Requires:** Zen Cart 2.2.2
 - **Author:** zenX
-- **Repository:** `JimmyJNS/zenx-template-settings` (to be created — see the setup checklist in the main zenx repo)
+- **Repository:** `jimmieJNS/zenx-template-settings` (to be created — see the setup checklist in the main zenx repo)
 
 ## Install
 
