@@ -6,6 +6,16 @@
  */
 class zcJnsSearchSuggestions extends base
 {
+private function productColumn(string $column): bool
+    {
+        global $db;
+        static $cache = [];
+        if (!isset($cache[$column])) {
+            $cache[$column] = !$db->Execute("SHOW COLUMNS FROM " . TABLE_PRODUCTS . " LIKE '" . $column . "'")->EOF;
+        }
+        return $cache[$column];
+    }
+
     private function setting(string $key, string $default): string
     {
         return defined($key) ? (string)constant($key) : $default;
@@ -59,20 +69,26 @@ class zcJnsSearchSuggestions extends base
 
         // Every term must hit name/model/brand; prefix hits score highest so
         // indexed prefix matches surface first, contains matches fill in.
+        $hasBarcode = $this->productColumn('products_barcode');
         $conditions = [];
         $score = [];
         foreach ($terms as $term) {
             $t = $this->like($term);
-            $conditions[] = "(pd.products_name LIKE '%$t%' OR p.products_model LIKE '%$t%' OR p.products_barcode LIKE '%$t%' OR m.manufacturers_name LIKE '%$t%')";
+            $conditions[] = "(pd.products_name LIKE '%$t%' OR p.products_model LIKE '%$t%'"
+                . ($hasBarcode ? " OR p.products_barcode LIKE '%$t%'" : '')
+                . " OR m.manufacturers_name LIKE '%$t%')";
             $score[] = "(CASE WHEN p.products_model LIKE '$t%' THEN 40 WHEN pd.products_name LIKE '$t%' THEN 30 WHEN m.manufacturers_name LIKE '$t%' THEN 20 WHEN pd.products_name LIKE '% $t%' THEN 10 ELSE 1 END)";
         }
         $scoreSql = implode(' + ', $score)
-            . " + (CASE WHEN p.products_barcode = '$whole' THEN 100 WHEN pd.products_name LIKE '$whole%' THEN 25 WHEN p.products_model LIKE '$whole%' THEN 35 ELSE 0 END)";
+            . " + (CASE WHEN " . ($hasBarcode ? "p.products_barcode = '$whole'" : '1=0')
+            . " THEN 100 WHEN pd.products_name LIKE '$whole%' THEN 25 WHEN p.products_model LIKE '$whole%' THEN 35 ELSE 0 END)";
 
         $products = [];
+        $mapCols = ($this->productColumn('map_enabled') && $this->productColumn('map_price'))
+            ? 'p.map_enabled, p.map_price' : '0 AS map_enabled, NULL AS map_price';
         $r = $db->Execute(
             "SELECT p.products_id, p.products_image, p.products_price, p.product_is_call, p.product_is_free,
-                    p.map_enabled, p.map_price, p.master_categories_id, p.products_model,
+                    " . $mapCols . ", p.master_categories_id, p.products_model,
                     pd.products_name, m.manufacturers_name, s.specials_new_products_price,
                     ($scoreSql) AS relevance
              FROM " . TABLE_PRODUCTS . " p
@@ -81,7 +97,6 @@ class zcJnsSearchSuggestions extends base
              LEFT JOIN " . TABLE_MANUFACTURERS . " m ON m.manufacturers_id = p.manufacturers_id
              LEFT JOIN " . TABLE_SPECIALS . " s ON s.products_id = p.products_id AND s.status = 1
              WHERE p.products_status = 1
-               AND (p.manufacturers_id IS NULL OR p.manufacturers_id NOT IN (116, 89))
                AND EXISTS (SELECT 1 FROM " . TABLE_PRODUCTS_TO_CATEGORIES . " p2c
                            JOIN " . TABLE_CATEGORIES . " c ON c.categories_id = p2c.categories_id
                            WHERE p2c.products_id = p.products_id AND c.categories_status = 1)
@@ -127,7 +142,7 @@ class zcJnsSearchSuggestions extends base
         $r = $db->Execute(
             "SELECT m.manufacturers_id, m.manufacturers_name, m.manufacturers_image
              FROM " . TABLE_MANUFACTURERS . " m
-             WHERE m.manufacturers_id NOT IN (116, 89)
+             WHERE 1=1
                AND m.manufacturers_name LIKE '%$whole%'
                AND EXISTS (SELECT 1 FROM " . TABLE_PRODUCTS . " p
                            JOIN " . TABLE_PRODUCTS_TO_CATEGORIES . " p2c ON p2c.products_id = p.products_id

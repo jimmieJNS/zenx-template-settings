@@ -56,8 +56,7 @@ class zcObserverJnsTemplateSettings extends base
         // The zenX template renders it inside <main> and sets this flag;
         // only fall back to after-footer output for other templates.
         if (!empty($GLOBALS['jns_map_rendered'])) return;
-        $isContact = $this->page() === 'contact_us'
-            || ($this->page() === 'page' && (int)($_GET['id'] ?? 0) === 17);
+        $isContact = $this->page() === 'contact_us';
         if (!$isContact) return;
         if ($this->setting('JNS_TPL_MAP_ENABLED', '1') !== '1' || $this->setting('JNS_TPL_MAP_ON_CONTACT', '1') !== '1') return;
         $url = $this->setting('JNS_TPL_MAP_EMBED_URL');
@@ -88,7 +87,7 @@ class zcObserverJnsTemplateSettings extends base
         global $messageStack;
         $token = $_POST['g-recaptcha-response'] ?? '';
         $ok = false;
-        if ($token !== '') {
+        if ($token !== '' && function_exists('curl_init')) {
             $ch = curl_init('https://www.google.com/recaptcha/api/siteverify');
             curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8,
                 CURLOPT_POSTFIELDS => http_build_query([
@@ -102,6 +101,8 @@ class zcObserverJnsTemplateSettings extends base
             $ok = !empty($data['success']);
             // Fail safe: if Google is unreachable, do not block real customers.
             if ($resp === false) $ok = true;
+        } elseif ($token !== '') {
+            $ok = true; // cURL unavailable: fail safe, do not block customers.
         }
         if (!$ok) {
             $GLOBALS['antiSpam'] = 'spam';

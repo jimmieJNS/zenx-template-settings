@@ -14,6 +14,17 @@
  */
 class zcJnsQuickview extends base
 {
+
+    private function productColumn(string $column): bool
+    {
+        global $db;
+        static $cache = [];
+        if (!isset($cache[$column])) {
+            $cache[$column] = !$db->Execute("SHOW COLUMNS FROM " . TABLE_PRODUCTS . " LIKE '" . $column . "'")->EOF;
+        }
+        return $cache[$column];
+    }
+
     private function enabled(): bool
     {
         return !defined('JNS_TPL_QUICKVIEW') || (string)JNS_TPL_QUICKVIEW === '1';
@@ -85,9 +96,9 @@ class zcJnsQuickview extends base
         $pid = (int)$row['products_id'];
         $master = (int)$row['master_categories_id'];
         $ids = [];
-        if ($db->Execute("SHOW TABLES LIKE 'products_xsell'")->RecordCount() > 0) {
+        if ($db->Execute("SHOW TABLES LIKE '" . (defined('DB_PREFIX') ? DB_PREFIX : '') . "products_xsell'")->RecordCount() > 0) {
             $r = $db->Execute(
-                "SELECT xsell_id FROM products_xsell WHERE products_id = " . $pid .
+                "SELECT xsell_id FROM " . (defined('DB_PREFIX') ? DB_PREFIX : '') . "products_xsell WHERE products_id = " . $pid .
                 " ORDER BY sort_order, xsell_id LIMIT 60"
             );
             while (!$r->EOF) {
@@ -145,11 +156,14 @@ class zcJnsQuickview extends base
         if ($pid <= 0) {
             return ['ok' => false, 'error' => 'product', 'message' => 'No product selected.'];
         }
+        $mapCols = ($this->productColumn('map_enabled') && $this->productColumn('map_price'))
+            ? 'p.map_enabled, p.map_price' : '0 AS map_enabled, NULL AS map_price';
+        $shippingCol = $this->productColumn('Shipping') ? 'p.Shipping' : "'' AS Shipping";
         $r = $db->Execute(
             "SELECT p.products_id, p.products_status, p.products_image, p.products_price,
-                    p.product_is_call, p.product_is_free, p.map_enabled, p.map_price, p.products_quantity,
+                    p.product_is_call, p.product_is_free, " . $mapCols . ", p.products_quantity,
                     p.master_categories_id, p.manufacturers_id, p.products_model,
-                    p.products_quantity_order_min, p.products_quantity_order_units, p.Shipping,
+                    p.products_quantity_order_min, p.products_quantity_order_units, " . $shippingCol . ",
                     pd.products_name, pd.products_description,
                     m.manufacturers_name, s.specials_new_products_price
              FROM " . TABLE_PRODUCTS . " p
@@ -185,9 +199,6 @@ class zcJnsQuickview extends base
         if (strcasecmp(trim((string)($row['Shipping'] ?? '')), 'Stock') === 0) {
             $stockText = 'In Stock';
             $stockClass = 'text-bg-success';
-        } elseif (function_exists('jns_in_tree') && jns_in_tree((int)$row['master_categories_id'], 9)) {
-            $stockText = 'DropShips';
-            $stockClass = 'text-bg-secondary';
         }
 
         $images = [];

@@ -1,56 +1,56 @@
-# zenX Template Settings — Instructions
-
-Version v1.0.0 · Requires Zen Cart 2.2.2 (see note below) · Author: zenX
+# zenX Template Settings — Instructions (v1.0.0)
 
 ## What it does
 
-Admin settings for the **zenX commerce template**: branding, fonts, colours, labels, feature toggles, optional calculators/visualizer, reCAPTCHA, map, and Ajax pop-up cart. The settings live in configuration group 900 ("zenX Template") and are edited on **Tools > zenX Template Settings**.
-
-## Requirements
-
-**Requires the zenX template (`jns_bootstrap5`) — this plugin is the settings panel for that template, not a standalone feature.** Without the zenX template installed, the settings have nothing to control. Zen Cart 2.2.2. The template itself is not included in this package.
+Admin settings for the zenX commerce template (`jns_bootstrap5`): branding/logo/favicon uploads, fonts, colors, style variants, header/footer/homepage sections, labels, feature toggles, Ajax pop-up cart, Quick View, instant search suggestions, optional calculators/visualizer toggles, reCAPTCHA, Google Map, GA4 and Google reviews settings. Most visual settings only take effect with the zenX template; the pop-up cart/Quick View/search Ajax endpoints and reCAPTCHA/map observer also work with other templates that call them. Optional data (cross-sell `products_xsell`, Advanced Shipper custom-field table, MAP/barcode/Shipping product columns, template helper functions) is used only when present.
 
 ## Install
 
-1. In your Zen Cart admin, go to **Modules > Plugin Manager**.
-2. If the plugin is already listed, skip to step 4. Otherwise, upload the
-   plugin folder (`JnsTemplateSettings`) into your store's
-   `zc_plugins/` directory, keeping the version folder inside it
-   (`zc_plugins/JnsTemplateSettings/v1.0.0/`).
-3. In **Modules > Plugin Manager**, find the plugin in the list and click
-   **Install**. The installer creates the tables and settings it needs.
-4. If your admin profile does not see the new menu item, go to
-   **Admin > Admins > Admin Profiles**, edit your profile, and tick the
-   new page.
-5. Test on a copy of your store first if you can, and take a backup
-   (files + database) before installing any plugin.
+1. Back up your store files and database.
+2. Unzip the package and copy the `JnsTemplateSettings` folder into your store so the plugin files sit at exactly `zc_plugins/JnsTemplateSettings/v1.0.0/` (i.e. `zc_plugins/JnsTemplateSettings/v1.0.0/manifest.php` must exist). Do not copy the `admin/` or `catalog/` folders into your store root — encapsulated plugins load from `zc_plugins/` only.
+3. In Zen Cart admin go to **Modules > Plugin Manager**, find **zenX Template Settings** (v1.0.0), and click **Install**, then make sure it shows as enabled/installed.
+4. Grant the plugin's admin page (if any) to other admin profiles under Admin Access if needed; the superuser profile is granted automatically.
+
+## Configure / use
+
+Tools > zenX Template Settings. 200 keys, all `JNS_TPL_*` in hidden group `zenX Template`. Defaults are generic: phone/hours/address blank, newsletter pop-up text has no discount code, Roomvo/Google reviews/catalog downloads/map/reCAPTCHA/GA4 off or blank until you configure them, pop-up-cart free-shipping progress threshold 0 (disabled — set `JNS_TPL_FREE_SHIPPING_THRESHOLD` to your threshold to show it). Logo/favicon/banner uploads are written into `includes/templates/jns_bootstrap5/images/`; install the zenX template first for uploads and visual settings. On install, `define_jns_product_help.php`/`define_jns_footer_message.php` are created only inside html_includes directories that already exist and only if absent (edit via Tools > Define Pages Editor).
+
+## Upgrade
+
+1. Back up files and database.
+2. Copy the new version folder alongside the old one (`zc_plugins/JnsTemplateSettings/<new-version>/`), then in **Modules > Plugin Manager** install/upgrade to the new version. Do not uninstall first — uninstalling removes settings (see below).
+3. After Plugin Manager shows the new version installed, the old version folder may be deleted.
+4. Reinstalling this same version (v1.0.0): replace the files in `zc_plugins/JnsTemplateSettings/v1.0.0/` and re-run Install in Plugin Manager if prompted; existing data and settings are preserved (installers are idempotent and never overwrite existing configuration values).
 
 ## Uninstall
 
-Go to **Modules > Plugin Manager**, select the plugin and click
-**Uninstall**. Uninstalling removes the plugin's files from the store
-and its admin pages. Check the plugin's own notes below for anything
-it stores in the database that uninstalling does or does not remove.
+In **Modules > Plugin Manager**, click **Uninstall** for zenX Template Settings, then optionally delete the `zc_plugins/JnsTemplateSettings/v1.0.0/` folder. No core files were edited, so nothing else needs reverting.
 
-## Configure
+### Data retained on uninstall
 
-Settings live on **Tools > zenX Template Settings**, in sections including: Your Store (logo and favicon upload, store details), Site layout (Wide or Boxed), Homepage hero slides (headline, text, button text/link, picture, static banner or slideshow), colours and fonts, header and menu, product page features (including Product Quick View), pop-up cart, calculators, Google reCAPTCHA and Google Map. Each section has its own fields; change a value and save, then check the storefront.
+No plugin tables. Retained: the `zenX Template` configuration group, uploaded logo/favicon/banner/loader images in the template images folder, and any `define_jns_*.php` Define Pages files created. All `JNS_TPL_*` keys (including stored reCAPTCHA/Maps/Places secrets and GA4 ID) and the admin page registration are removed.
 
-## How to use it
+## Purge (delete retained data permanently)
 
-1. Install the zenX template first, then install this plugin.
-2. Go to **Tools > zenX Template Settings** and work through the sections.
-3. Upload your logo and favicon, set your colours and layout, and turn features on or off.
-4. Check the storefront after each section — the settings apply immediately on save.
+Only do this after uninstalling, with a fresh database backup. In the SQL below replace `<DB_PREFIX>` with your store's table prefix from `includes/configure.php` (`DB_PREFIX`, often empty — then just remove the placeholder).
 
-Day to day: use it whenever you rebrand, change a banner, or turn a feature on or off. There is no per-order work.
+```sql
+DELETE FROM `<DB_PREFIX>configuration` WHERE configuration_key LIKE 'JNS_TPL_%';
+DELETE FROM `<DB_PREFIX>configuration_group` WHERE configuration_group_title = 'zenX Template';
+-- Then delete uploaded images from includes/templates/jns_bootstrap5/images/ and
+-- define_jns_product_help.php / define_jns_footer_message.php from your html_includes folders if unwanted.
+```
+
+Also remove any leftover admin-page rows if present: `DELETE FROM `<DB_PREFIX>admin_pages` WHERE page_key LIKE 'toolsJns%';` — only for this plugin's page key, and only if you are sure no other zenX plugin uses it.
+
+## External services
+
+Only services you enable and configure, all off/blank by default: Google reCAPTCHA (`www.google.com/recaptcha/api.js` in the browser and server-side `siteverify` with your secret + customer token/IP), Google Maps embed iframe (`www.google.com/maps/embed` or `maps.google.com`, URL you paste; optional Maps API key stored for template use), Google Analytics 4 / Google Customer Reviews / Google Places (IDs/keys you enter are used by the zenX template; this plugin itself makes no GA/Places call), Roomvo visualizer (toggle/position/locale stored for the template; no call from this plugin), and Google Fonts if the template loads a selected font. No other external service.
 
 ## Notes and conflicts
 
-Do not edit the secret keys in Configuration > zenX Template directly — use the settings page, which keeps secrets masked. If you stop using the zenX template, uninstall this plugin too.
-## Tested on a clean store
+No core files are edited. Ajax endpoints: `ajax.php?act=jnsCart`, `act=jnsQuickview`, `act=jnsSearchSuggestions` (POST + securityToken).
 
-Test-installed Dec 11, 2026 on a fresh Zen Cart 2.2.2 store with only the demo catalog, with the zenX template installed. Fixed a small warning on the settings page (an undefined `position` key when a category banner override had none saved). Verified: changing the accent colour on the settings page saved and showed on the storefront.
+## License
 
----
-*zenX plugin for Zen Cart. Install on a test copy of your store first, and keep a backup.*
+GPL-2.0 — see LICENSE.

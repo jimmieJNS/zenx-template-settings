@@ -130,6 +130,7 @@ function jns_tpl_setting_defs(): array {
         'JNS_TPL_MEGA_BANNER_IMAGE' => ['Mega menu banner image', '', 'bannerfile'],
         'JNS_TPL_MEGA_BANNER_OVERRIDES' => ['Mega menu banner per-category overrides', '', 'megabanneroverrides'],
         'JNS_TPL_POPUP_CART' => ['Pop-up cart (Ajax add to cart)', '1', 'toggle'],
+        'JNS_TPL_FREE_SHIPPING_THRESHOLD' => ['Pop-up cart free-shipping progress threshold (0 = disabled)', '0', 'text'],
         'JNS_TPL_CALCULATOR_MODE' => ['Product calculators', 'auto', 'calculator'],
         'JNS_TPL_CALCULATOR_WASTE' => ['Optional quantity calculator default waste %', '0', 'int'],
         'JNS_TPL_COVERAGE_OVERAGE' => ['Optional coverage calculator default overage %', '10', 'int'],
@@ -140,7 +141,7 @@ function jns_tpl_setting_defs(): array {
         'JNS_TPL_PRODUCT_COUNTDOWN_ENABLED' => ['Product page sale countdown in buy box', '1', 'toggle'],
         'JNS_TPL_PRODUCT_COUNTDOWN_HEADING' => ['Product page sale countdown heading', 'Sale ends soon', 'text'],
         'JNS_TPL_PRODUCT_COUNTDOWN_WINDOW_DAYS' => ['Product page sale countdown: show when this product\'s special ends within (days)', '30', 'int'],
-        'JNS_TPL_ROOMVO_ENABLED' => ['Optional Roomvo visualizer module', '1', 'toggle'],
+        'JNS_TPL_ROOMVO_ENABLED' => ['Optional Roomvo visualizer module', '0', 'toggle'],
         'JNS_TPL_ROOMVO_POSITION' => ['Optional visualizer button position', 'middle-left', 'roomvoposition'],
         'JNS_TPL_ROOMVO_LOCALE' => ['Optional visualizer locale', 'en-us', 'text'],
         'JNS_TPL_BANNER_ENABLED' => ['Top banner enabled', '1', 'toggle'],
@@ -176,16 +177,17 @@ function jns_tpl_setting_defs(): array {
         'JNS_TPL_NEWSLETTER_POPUP_ENABLED' => ['Homepage newsletter pop-up', '1', 'toggle'],
         'JNS_TPL_NEWSLETTER_POPUP_DELAY' => ['Newsletter pop-up delay (seconds)', '8', 'int'],
         'JNS_TPL_NEWSLETTER_POPUP_EXIT_INTENT' => ['Newsletter pop-up: also show on exit intent', '1', 'toggle'],
-        'JNS_TPL_NEWSLETTER_POPUP_HEADLINE' => ['Newsletter pop-up headline', 'Join our list and get 5% off', 'text'],
-        'JNS_TPL_NEWSLETTER_POPUP_TEXT' => ['Newsletter pop-up text', 'Get specials and new products by email. New subscribers get 5% off with code WELCOME5.', 'textarea'],
-        'JNS_TPL_NEWSLETTER_POPUP_BUTTON' => ['Newsletter pop-up button text', 'Get My 5% Off', 'text'],
+        'JNS_TPL_NEWSLETTER_POPUP_HEADLINE' => ['Newsletter pop-up headline', 'Join our mailing list', 'text'],
+        'JNS_TPL_NEWSLETTER_POPUP_TEXT' => ['Newsletter pop-up text', 'Get specials and new products by email.', 'textarea'],
+        'JNS_TPL_NEWSLETTER_POPUP_BUTTON' => ['Newsletter pop-up button text', 'Subscribe', 'text'],
         'JNS_TPL_NEWSLETTER_POPUP_CLOSE_DAYS' => ['Newsletter pop-up: remember a close for (days)', '30', 'int'],
+        'JNS_TPL_WELCOME_COUPON_CODE' => ['Welcome coupon code hidden from ineligible shoppers in pop-up cart (blank = none)', '', 'text'],
         'JNS_TPL_RECAPTCHA_ENABLED' => ['Google reCAPTCHA enabled', '0', 'toggle'],
         'JNS_TPL_RECAPTCHA_SITE_KEY' => ['reCAPTCHA site key', '', 'text'],
         'JNS_TPL_RECAPTCHA_SECRET_KEY' => ['reCAPTCHA secret key', '', 'secret'],
         'JNS_TPL_RECAPTCHA_CREATE_ACCOUNT' => ['reCAPTCHA on Create Account', '1', 'toggle'],
         'JNS_TPL_RECAPTCHA_CONTACT' => ['reCAPTCHA on Contact Us', '1', 'toggle'],
-        'JNS_TPL_MAP_ENABLED' => ['Google Map enabled', '1', 'toggle'],
+        'JNS_TPL_MAP_ENABLED' => ['Google Map enabled', '0', 'toggle'],
         'JNS_TPL_MAP_EMBED_URL' => ['Google Map embed URL', '', 'mapurl'],
         'JNS_TPL_MAP_HEIGHT' => ['Google Map height (px)', '350', 'int'],
         'JNS_TPL_MAP_ON_CONTACT' => ['Map on Contact page', '1', 'toggle'],
@@ -208,7 +210,7 @@ function jns_tpl_setting_defs(): array {
         'JNS_TPL_HOME_BRANDS_AUTOSCROLL' => ['Homepage scroller auto-scroll', '1', 'toggle'],
         'JNS_TPL_HOME_BRANDS_SPEED' => ['Homepage scroller speed (pixels per second)', '40', 'int'],
         'JNS_TPL_HOME_BRANDS_LIMIT' => ['Homepage scroller maximum brands', '52', 'int'],
-        'JNS_TPL_GREVIEWS_ENABLED' => ['Homepage Google reviews section', '1', 'toggle'],
+        'JNS_TPL_GREVIEWS_ENABLED' => ['Homepage Google reviews section', '0', 'toggle'],
         'JNS_TPL_GREVIEWS_HEADING' => ['Google reviews heading', 'What Our Customers Say on Google', 'text'],
         'JNS_TPL_GREVIEWS_STYLE' => ['Google reviews display style', 'scroller', 'greviewsstyle'],
         'JNS_TPL_GREVIEWS_MERCHANT_ID' => ['Google Customer Reviews merchant ID', '', 'text'],
@@ -219,7 +221,7 @@ function jns_tpl_setting_defs(): array {
         'JNS_TPL_GREVIEWS_AUTOSCROLL' => ['Google reviews scroller auto-scroll (Scroller style only)', '1', 'toggle'],
         'JNS_TPL_GREVIEWS_SPEED' => ['Google reviews scroller speed (pixels per second, Scroller style only)', '20', 'int'],
         'JNS_TPL_GREVIEWS_URL' => ['Read more reviews on Google link', '', 'text'],
-        'JNS_TPL_GREVIEWS_BADGE_ENABLED' => ['Google Customer Reviews rating badge', '1', 'toggle'],
+        'JNS_TPL_GREVIEWS_BADGE_ENABLED' => ['Google Customer Reviews rating badge', '0', 'toggle'],
         'JNS_TPL_GREVIEWS_BADGE_POSITION' => ['Google rating badge position', 'bottom-left', 'badgeposition'],
         'JNS_TPL_GREVIEWS_OPTIN_ENABLED' => ['Google Customer Reviews opt-in on checkout success (Google may email the customer)', '0', 'toggle'],
         'JNS_TPL_GREVIEWS_DELIVERY_DAYS' => ['Google opt-in estimated delivery days', '4', 'int'],
@@ -230,7 +232,7 @@ function jns_tpl_setting_defs(): array {
         'JNS_TPL_GA4_EVENT_BEGIN_CHECKOUT' => ['GA4 event: begin_checkout', '1', 'toggle'],
         'JNS_TPL_GA4_EVENT_PURCHASE' => ['GA4 event: purchase (checkout success)', '1', 'toggle'],
         'JNS_TPL_GA4_EVENT_SEARCH' => ['GA4 event: search', '1', 'toggle'],
-        'JNS_TPL_CATALOG_DOWNLOADS_ENABLED' => ['Catalog downloads (Resources dropdown link, catalog page, and PDFs)', '1', 'toggle'],
+        'JNS_TPL_CATALOG_DOWNLOADS_ENABLED' => ['Catalog downloads (Resources dropdown link, catalog page, and PDFs)', '0', 'toggle'],
         'JNS_TPL_CATALOG_HOMEPAGE_ENABLED' => ['Show catalog download section on homepage', '0', 'toggle'],
         'JNS_TPL_CATALOG_HEADING' => ['Catalog download heading', 'Download Our Catalog', 'text'],
         'JNS_TPL_CATALOG_TEXT' => ['Catalog download text', 'Browse our products offline. Pick a category and download its catalog PDF — pictures, model numbers, and prices as of the date shown. Large categories are split into parts so each file stays a reasonable size.', 'textarea'],
@@ -282,8 +284,7 @@ function jns_tpl_setting_defs(): array {
  * Every top-level category is listed dynamically in category sort order,
  * including inactive categories (third value is categories_status), so a
  * category such as Rentals can be ticked before it is enabled; it will not
- * appear storefront until the category itself is active. The legacy Parts
- * shortcut (Replacement Parts, id 220) and Brands (id 0) are preserved.
+ * appear storefront until the category itself is active. Brands (id 0) is appended.
  */
 function jns_tpl_nav_items(): array {
     static $items = null;
@@ -305,18 +306,6 @@ function jns_tpl_nav_items(): array {
             $items[] = [$label !== '' ? $label : 'Category #' . $id, $id,
                 (int)$result->fields['categories_status']];
             $result->MoveNext();
-        }
-        $ids = array_map(function ($item) { return (int)$item[1]; }, $items);
-        if (!in_array(220, $ids, true)) {
-            $result = $db->Execute("SELECT c.categories_id, c.categories_status, cd.categories_name
-                FROM " . TABLE_CATEGORIES . " c
-                LEFT JOIN " . TABLE_CATEGORIES_DESCRIPTION . " cd
-                  ON cd.categories_id = c.categories_id AND cd.language_id = " . $language_id . "
-                WHERE c.categories_id = 220
-                LIMIT 1");
-            if (!$result->EOF && stripos((string)($result->fields['categories_name'] ?? ''), 'Replacement Parts') !== false) {
-                $items[] = ['Parts', 220, (int)$result->fields['categories_status']];
-            }
         }
     }
     if (!$items) {

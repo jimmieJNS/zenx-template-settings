@@ -42,7 +42,7 @@ $tabs = [
     'product-page' => ['Product Page', 'Product information tabs (Description, Reviews, Product Resources, Specifications), Quick View, and calculators. The product page sale countdown shows in the buy box only when that product\'s own special price ends within the window below. Quick View adds a button to product cards opening a modal with gallery, price, stock, color options, the same optional quantity/coverage calculators, quantity, and Add to Cart; attribute products go to the full page to choose options. Tabs style: Bottom full-width tabs under the product (default), Accordion underneath the pricing/Add to Cart area, or Vertical tabs down the left side. Previous / Next product links: Top only, Bottom only, or Both (default). Optional calculators: quantity/coverage modes for products sold by area, box, or coverage. Auto follows each category calculator mode; the legacy Flooring-only mode shows area calculators only; None turns every calculator off. Optional Roomvo visualizer loads only for configured eligible product categories. The help message under Add to Cart is editable in Tools > Define Pages Editor as define_jns_product_help.php; use {phone} for the linked Header phone, or leave it blank to hide it.', [
         'JNS_TPL_PRODUCT_TABS_STYLE', 'JNS_TPL_PREV_NEXT_POSITION', 'JNS_TPL_QUICKVIEW', 'JNS_TPL_SHORT_DESCRIPTION', 'JNS_TPL_PRODUCT_COUNTDOWN_ENABLED', 'JNS_TPL_PRODUCT_COUNTDOWN_HEADING', 'JNS_TPL_PRODUCT_COUNTDOWN_WINDOW_DAYS', 'JNS_TPL_LABEL_COLOR_OPTIONS', 'JNS_TPL_LABEL_CALCULATOR', 'JNS_TPL_LABEL_SHIPS_FROM_VENDOR', 'JNS_TPL_ROOMVO_ENABLED', 'JNS_TPL_ROOMVO_POSITION', 'JNS_TPL_ROOMVO_LOCALE', 'JNS_TPL_CALCULATOR_MODE', 'JNS_TPL_CALCULATOR_WASTE', 'JNS_TPL_COVERAGE_OVERAGE']],
     'cart-checkout' => ['Cart & Checkout', 'Pop-up cart behavior. One-Page Checkout has its own settings page.', [
-        'JNS_TPL_POPUP_CART']],
+        'JNS_TPL_POPUP_CART', 'JNS_TPL_FREE_SHIPPING_THRESHOLD']],
     'banner' => ['Banner', 'The announcement banner across the top of the store, plus the second top utility banner underneath it: welcome messages on the left (one per line, optionally rotating like live) and Resources / Customer Services dropdowns on the right. Resources links come from EZ-Pages marked for the header (Tools > EZ-Pages), so Our Services, Roomvo Visualizer, FAQ, Cabinet Assembly Videos, and similar pages appear automatically; Customer Services links are Shipping & Returns, Privacy, Conditions, Contact Us, Order Status, and Returns. Extra links for either dropdown can be added below as Label | URL, one per line. Phone, hours, and account links can also be shown in the utility banner.', [
         'JNS_TPL_BANNER_ENABLED', 'JNS_TPL_BANNER_TEXT',
         'JNS_TPL_UTILITY_ENABLED', 'JNS_TPL_UTILITY_POSITION', 'JNS_TPL_UTILITY_MESSAGES',
@@ -85,18 +85,18 @@ $tabs = [
         'JNS_TPL_CATALOG_CATEGORIES', 'JNS_TPL_CATALOG_CHUNK_SIZE',
         'JNS_TPL_CATALOG_SHOW_PICTURES', 'JNS_TPL_CATALOG_SHOW_PRICES', 'JNS_TPL_CATALOG_SHOW_MODEL',
         'JNS_TPL_CATALOG_GENERATED']],
-    'homepage-polish' => ['Homepage Polish', 'Back-to-top button (bottom-right, above any chat button), homepage Recently Viewed (products the shopper opened, remembered 30 days in a cookie, with a Clear button), cookie notice (remembered 180 days after Got it), sale countdown, and category showcase tiles linking to real categories (heading and tiles are configurable for any business). The countdown only appears when something is really ending: an active special or coupon expiring within the window below, or a manual end date you set here — long-running offers like WELCOME5 never trigger it. Clear the manual end to go back to automatic.', [
+    'homepage-polish' => ['Homepage Polish', 'Back-to-top button (bottom-right, above any chat button), homepage Recently Viewed (products the shopper opened, remembered 30 days in a cookie, with a Clear button), cookie notice (remembered 180 days after Got it), sale countdown, and category showcase tiles linking to real categories (heading and tiles are configurable for any business). The countdown only appears when something is really ending: an active special or coupon expiring within the window below, or a manual end date you set here — long-running offers never trigger it. Clear the manual end to go back to automatic.', [
         'JNS_TPL_BACK_TO_TOP_ENABLED', 'JNS_TPL_BACK_TO_TOP_THRESHOLD',
         'JNS_TPL_RECENTLY_VIEWED_ENABLED', 'JNS_TPL_RECENTLY_VIEWED_LIMIT',
         'JNS_TPL_COOKIE_NOTICE_ENABLED', 'JNS_TPL_COOKIE_NOTICE_TEXT',
         'JNS_TPL_COUNTDOWN_ENABLED', 'JNS_TPL_COUNTDOWN_HEADING',
         'JNS_TPL_COUNTDOWN_WINDOW_DAYS', 'JNS_TPL_COUNTDOWN_MANUAL_END',
         'JNS_TPL_SHOP_ROOM_ENABLED', 'JNS_TPL_SHOP_ROOM_HEADING']],
-    'newsletter' => ['Newsletter', 'Footer newsletter signup form and the homepage newsletter pop-up. Both use the same JNS signup list and WELCOME5 code. The pop-up shows once on the homepage after the delay below, or sooner on exit intent when enabled; closing it is remembered for the number of days below, and subscribers are not shown it again.', [
+    'newsletter' => ['Newsletter', 'Footer newsletter signup form and the homepage newsletter pop-up. Both use the same signup list. The pop-up shows once on the homepage after the delay below, or sooner on exit intent when enabled; closing it is remembered for the number of days below, and subscribers are not shown it again.', [
         'JNS_TPL_NEWSLETTER_ENABLED', 'JNS_TPL_NEWSLETTER_POPUP_ENABLED',
         'JNS_TPL_NEWSLETTER_POPUP_DELAY', 'JNS_TPL_NEWSLETTER_POPUP_EXIT_INTENT',
         'JNS_TPL_NEWSLETTER_POPUP_HEADLINE', 'JNS_TPL_NEWSLETTER_POPUP_TEXT',
-        'JNS_TPL_NEWSLETTER_POPUP_BUTTON', 'JNS_TPL_NEWSLETTER_POPUP_CLOSE_DAYS']],
+        'JNS_TPL_NEWSLETTER_POPUP_BUTTON', 'JNS_TPL_NEWSLETTER_POPUP_CLOSE_DAYS', 'JNS_TPL_WELCOME_COUPON_CODE']],
     'google-map' => ['Google Map', 'Store map embed and where it appears.', [
         'JNS_TPL_MAP_ENABLED', 'JNS_TPL_MAP_EMBED_URL', 'JNS_TPL_MAP_HEIGHT', 'JNS_TPL_MAP_ON_CONTACT',
         'JNS_TPL_MAP_ON_FOOTER', 'JNS_TPL_MAP_ON_HOMEPAGE', 'JNS_TPL_MAP_TITLE', 'JNS_TPL_MAPS_API_KEY']],
@@ -798,7 +798,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $db->Execute("INSERT INTO " . TABLE_CONFIGURATION . "
                     (configuration_title, configuration_key, configuration_value, configuration_description, configuration_group_id, sort_order, date_added)
                     VALUES ('" . zen_db_input($title) . "', '" . zen_db_input($key) . "', '" . zen_db_input($value) . "',
-                    'Managed on Tools > zenX Template Settings.', 900, 10, NOW())");
+                    'Managed on Tools > zenX Template Settings.', (SELECT configuration_group_id FROM " . TABLE_CONFIGURATION_GROUP . " WHERE configuration_group_title = 'zenX Template' LIMIT 1), 10, NOW())");
             }
         }
     }
@@ -840,7 +840,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             : ($action === 'upload_logo' ? 'Logo uploaded and saved. It now appears where enabled below.'
             : ($action === 'remove_logo' ? 'Uploaded logo removed. The default text logo is back.'
             : ($action === 'upload_favicon' ? 'Favicon uploaded and saved. Browsers may cache the old icon briefly; the new file URL is cache-busted.'
-            : ($action === 'remove_favicon' ? 'Uploaded favicon removed. The default JNS favicon is back.'
+            : ($action === 'remove_favicon' ? 'Uploaded favicon removed. The default favicon is back.'
             : 'JNS template settings saved.')))), 'success');
     }
     zen_redirect(zen_href_link(FILENAME_JNS_TEMPLATE_SETTINGS, 'tab=' . $activeTab));
@@ -1081,7 +1081,7 @@ Changes save to the database and show on the storefront right away. Secret keys 
     <?php } ?>
     <?php if ($slug === 'logo') { $jnsLogoFile = jns_logo_current_file(); ?>
     <p class="jns-note">Upload a PNG, JPG, SVG, or WebP logo, 2 MB or smaller, 50–4000 px wide and 20–4000 px tall.
-    A transparent PNG or SVG usually looks best. Uploading replaces the current logo; removing it brings back the default JNS text logo.</p>
+    A transparent PNG or SVG usually looks best. Uploading replaces the current logo; removing it brings back the default text logo.</p>
     <?php if ($jnsLogoFile !== '' && is_file(jns_logo_dir() . $jnsLogoFile)) {
         [$jnsLogoW, $jnsLogoH] = jns_logo_dimensions(jns_logo_dir() . $jnsLogoFile, strtolower(pathinfo($jnsLogoFile, PATHINFO_EXTENSION)));
     ?>
@@ -1112,7 +1112,7 @@ Changes save to the database and show on the storefront right away. Secret keys 
       <h3>Favicon</h3>
       <p class="jns-note">The small icon in the browser tab. Upload an ICO, PNG, or SVG, 1 MB or smaller.
       A square 512x512 PNG works best (16x16 to 512x512 accepted); an ICO can contain several sizes such as 16x16, 32x32, and 48x48; SVG scales to any size.
-      Uploading replaces the current favicon; removing it brings back the default JNS favicon.</p>
+      Uploading replaces the current favicon; removing it brings back the default favicon.</p>
       <div class="jns-favicon-preview" aria-label="Favicon preview">
         <figure><img src="<?php echo jns_admin_e($jnsFaviconUrl); ?>" width="16" height="16" alt=""><figcaption>16 px</figcaption></figure>
         <figure><img src="<?php echo jns_admin_e($jnsFaviconUrl); ?>" width="32" height="32" alt=""><figcaption>32 px</figcaption></figure>
@@ -1128,7 +1128,7 @@ Changes save to the database and show on the storefront right away. Secret keys 
         <button type="submit" name="action" value="upload_favicon" class="btn btn-primary">Upload Favicon</button>
         <?php if ($jnsFaviconFile !== '') { ?>
         <button type="submit" name="action" value="remove_favicon" class="btn btn-warning"
-          onclick="return confirm('Remove the uploaded favicon and go back to the default JNS favicon?')">Remove Favicon / Reset to Default</button>
+          onclick="return confirm('Remove the uploaded favicon and go back to the default favicon?')">Remove Favicon / Reset to Default</button>
         <?php } ?>
       </div>
     </div>

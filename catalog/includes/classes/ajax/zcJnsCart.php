@@ -20,6 +20,17 @@ class zcJnsCart extends base
     /** Maximum order-instructions length (characters). */
     const COMMENTS_MAX_LENGTH = 2000;
 
+
+    private function productColumn(string $column): bool
+    {
+        global $db;
+        static $cache = [];
+        if (!isset($cache[$column])) {
+            $cache[$column] = !$db->Execute("SHOW COLUMNS FROM " . TABLE_PRODUCTS . " LIKE '" . $column . "'")->EOF;
+        }
+        return $cache[$column];
+    }
+
     private function enabled(): bool
     {
         return defined('JNS_TPL_POPUP_CART') && (string)JNS_TPL_POPUP_CART === '1';
@@ -65,9 +76,9 @@ class zcJnsCart extends base
     {
         global $db;
         $eligibleValues = [];
-        if ($db->Execute("SHOW TABLES LIKE 'advshipper_method_custom_product_field_values'")->RecordCount() > 0) {
+        if ($db->Execute("SHOW TABLES LIKE '" . (defined('DB_PREFIX') ? DB_PREFIX : '') . "advshipper_method_custom_product_field_values'")->RecordCount() > 0) {
             $r = $db->Execute(
-                "SELECT field_value FROM advshipper_method_custom_product_field_values WHERE method = 1"
+                "SELECT field_value FROM " . (defined('DB_PREFIX') ? DB_PREFIX : '') . "advshipper_method_custom_product_field_values WHERE method = 1"
             );
             while (!$r->EOF) {
                 // Case-insensitive like Advanced Shipper (D-Cut vs D-CUT).
@@ -82,7 +93,11 @@ class zcJnsCart extends base
         $out = [];
         if ($ids) {
             $r = $db->Execute(
-                "SELECT products_id, products_quantity, Shipping, product_is_always_free_shipping, ships_from_vendor FROM " . TABLE_PRODUCTS .
+                "SELECT products_id, products_quantity, "
+                . ($this->productColumn('Shipping') ? "Shipping" : "'' AS Shipping")
+                . ", product_is_always_free_shipping, "
+                . ($this->productColumn('ships_from_vendor') ? "ships_from_vendor" : "0 AS ships_from_vendor")
+                . " FROM " . TABLE_PRODUCTS .
                 " WHERE products_id IN (" . implode(',', array_keys($ids)) . ")"
             );
             while (!$r->EOF) {
@@ -93,8 +108,10 @@ class zcJnsCart extends base
                 $eligible = $alwaysFree !== 3
                     && (isset($eligibleValues[strtolower(trim((string)($row['Shipping'] ?? '')))])
                     || $alwaysFree === 1);
-                $inStock = strtolower(trim((string)($row['Shipping'] ?? ''))) === 'stock'
-                    && (float)($row['products_quantity'] ?? 0) > 0;
+                $inStock = $this->productColumn('Shipping')
+                    ? (strtolower(trim((string)($row['Shipping'] ?? ''))) === 'stock'
+                        && (float)($row['products_quantity'] ?? 0) > 0)
+                    : (float)($row['products_quantity'] ?? 0) > 0;
                 $out[(int)$row['products_id']] = [
                     'free_eligible' => $eligible,
                     'always_free' => $alwaysFree === 1,
@@ -107,15 +124,15 @@ class zcJnsCart extends base
     }
 
     /**
-     * $100 free-shipping progress, mirroring live Advanced Shipper method 1
-     * ("FREE Shipping", rate table price 100-* = $0): a cart line counts
+     * Free-shipping progress toward JNS_TPL_FREE_SHIPPING_THRESHOLD
+     * (0 = disabled, the default): a cart line counts
      * toward the threshold when its product Shipping field is one of the
      * method's custom-field values, or the product is always-free-shipping.
      */
     private function freeShipping(array $products, ?array $ship = null): array
     {
         global $db, $currencies;
-        $threshold = 100.0;
+        $threshold = defined('JNS_TPL_FREE_SHIPPING_THRESHOLD') ? max(0.0, (float)JNS_TPL_FREE_SHIPPING_THRESHOLD) : 0.0;
         $ship = $ship ?? $this->itemShipping($products);
         $eligible = 0.0;
         $hasIneligible = false;
@@ -135,8 +152,8 @@ class zcJnsCart extends base
             'threshold' => $currencies->format($threshold),
             'eligible_total' => $currencies->format($eligible),
             'remaining' => $currencies->format($remaining),
-            'percent' => (int)min(100, round($eligible / $threshold * 100)),
-            'qualified' => $eligible >= $threshold,
+            'percent' => $threshold > 0 ? (int)min(100, round($eligible / $threshold * 100)) : 0,
+            'qualified' => $threshold > 0 && $eligible >= $threshold,
             'has_eligible' => $eligible > 0,
             'has_ineligible' => $hasIneligible,
         ];
@@ -196,14 +213,16 @@ class zcJnsCart extends base
     {
         global $db, $currencies;
         $out = [];
-        if ($db->Execute("SHOW TABLES LIKE 'products_xsell'")->RecordCount() === 0) {
+        if ($db->Execute("SHOW TABLES LIKE '" . (defined('DB_PREFIX') ? DB_PREFIX : '') . "products_xsell'")->RecordCount() === 0) {
             return $out;
         }
+        $mapCols = ($this->productColumn('map_enabled') && $this->productColumn('map_price'))
+            ? 'p.map_enabled, p.map_price' : '0 AS map_enabled, NULL AS map_price';
         $r = $db->Execute(
             "SELECT p.products_id, p.products_image, p.products_price, p.product_is_call,
-                    p.product_is_free, p.map_enabled, p.map_price, p.master_categories_id, p.products_quantity_order_min,
+                    p.product_is_free, " . $mapCols . ", p.master_categories_id, p.products_quantity_order_min,
                     pd.products_name, s.specials_new_products_price
-             FROM products_xsell x
+             FROM " . (defined('DB_PREFIX') ? DB_PREFIX : '') . "products_xsell x
              JOIN " . TABLE_PRODUCTS . " p ON p.products_id = x.xsell_id AND p.products_status = 1
              JOIN " . TABLE_PRODUCTS_DESCRIPTION . " pd
                ON pd.products_id = p.products_id AND pd.language_id = " . (int)$_SESSION['languages_id'] . "
@@ -408,9 +427,9 @@ class zcJnsCart extends base
         $anchor = (int)($_SESSION['jns_cart_anchor_pid'] ?? 0);
         $keepAnchor = false;
         if ($anchor > 0 && $anchor !== $pid
-            && $db->Execute("SHOW TABLES LIKE 'products_xsell'")->RecordCount() > 0) {
+            && $db->Execute("SHOW TABLES LIKE '" . (defined('DB_PREFIX') ? DB_PREFIX : '') . "products_xsell'")->RecordCount() > 0) {
             $keepAnchor = $db->Execute(
-                "SELECT 1 FROM products_xsell WHERE products_id = " . $anchor .
+                "SELECT 1 FROM " . (defined('DB_PREFIX') ? DB_PREFIX : '') . "products_xsell WHERE products_id = " . $anchor .
                 " AND xsell_id = " . $pid . " LIMIT 1"
             )->RecordCount() > 0;
         }
@@ -563,11 +582,11 @@ class zcJnsCart extends base
             "ORDER BY c.coupon_code"
         );
         while (!$q->EOF) {
-            // zenX JnsWelcomeCoupon: don't advertise WELCOME5 to shoppers
-            // who can't use it (not a new newsletter subscriber). The
-            // apply-time gate in ot_coupon::performValidations() is what
-            // enforces it; this only keeps the dropdown honest.
-            if (strtoupper((string)($q->fields['coupon_code'] ?? '')) === 'WELCOME5' && !self::welcome5Eligible()) {
+            // Optional welcome-coupon integration: if a welcome coupon code
+            // is configured, don't advertise it to shoppers who can't use it.
+            // Blank (default) disables this entirely.
+            $welcomeCode = defined('JNS_TPL_WELCOME_COUPON_CODE') ? strtoupper(trim((string)JNS_TPL_WELCOME_COUPON_CODE)) : '';
+            if ($welcomeCode !== '' && strtoupper((string)($q->fields['coupon_code'] ?? '')) === $welcomeCode && !self::welcome5Eligible()) {
                 $q->MoveNext();
                 continue;
             }
@@ -584,7 +603,7 @@ class zcJnsCart extends base
     }
 
     /**
-     * zenX JnsWelcomeCoupon: may this shopper use WELCOME5? Asks the
+     * Optional welcome-coupon integration: may this shopper use the configured welcome coupon? Asks the
      * ot_coupon module (the rule lives there, in
      * ot_coupon::jnsIsWelcome5Eligible()). Cached per request. Fail-open
      * (true) if the module can't be loaded — an ineligible apply is
