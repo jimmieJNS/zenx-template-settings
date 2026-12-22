@@ -1,35 +1,48 @@
 <?php
+/** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
 /**
- * JNS product Quick View (encapsulated).
+ * zenX product Quick View (encapsulated).
  *
  * Endpoint (core ajax front controller):
- *   ajax.php?act=jnsQuickview&method=product  (POST, securityToken)
+ *   ajax.php?act=zenxQuickview&method=product  (POST, securityToken)
  * Toggle: Tools > zenX Template Settings > Product Page > Product Quick View
- *         (JNS_TPL_QUICKVIEW, default on).
+ *         (ZENX_TPL_QUICKVIEW, default on).
  *
  * Returns everything the modal needs, including the same calculator mode,
  * coverage, per-product override, waste and overage settings used on the
  * full product page, so flooring/thinset/grout/patch quantities are
  * calculated inside Quick View before Add to Cart.
  */
-class zcJnsQuickview extends base
+class zcZenxQuickview extends base
 {
-
-    private function productColumn(string $column): bool
+    private function optCol(string $column, string $alias, string $default): string
     {
         global $db;
         static $cache = [];
         if (!isset($cache[$column])) {
-            $cache[$column] = !$db->Execute("SHOW COLUMNS FROM " . TABLE_PRODUCTS . " LIKE '" . $column . "'")->EOF;
+            $r = $db->Execute("SHOW COLUMNS FROM " . TABLE_PRODUCTS . " LIKE '" . zen_db_input($column) . "'");
+            $cache[$column] = !$r->EOF;
         }
-        return $cache[$column];
+        return $cache[$column] ? 'p.' . $column : $default . ' AS ' . $alias;
+    }
+    private function xsellTable(): string
+    {
+        return (defined('DB_PREFIX') ? (string)DB_PREFIX : '') . 'products_xsell';
     }
 
     private function enabled(): bool
     {
-        return !defined('JNS_TPL_QUICKVIEW') || (string)JNS_TPL_QUICKVIEW === '1';
+        if (defined('ZENX_TPL_QUICKVIEW')) return (string)ZENX_TPL_QUICKVIEW === '1';
+        if (defined('JNS_TPL_QUICKVIEW')) return (string)JNS_TPL_QUICKVIEW === '1'; // legacy dual-read
+        return true;
     }
 
+    private function headerPhone(): string
+    {
+        if (defined('ZENX_TPL_HEADER_PHONE')) return (string)ZENX_TPL_HEADER_PHONE;
+        if (defined('JNS_TPL_HEADER_PHONE')) return (string)JNS_TPL_HEADER_PHONE; // legacy dual-read
+        return '';
+    }
     private function guard(): ?array
     {
         if (!$this->enabled()) {
@@ -48,15 +61,18 @@ class zcJnsQuickview extends base
 
     private function loadHelpers(): void
     {
-        if (function_exists('jns_calculator_mode')) {
+        if (function_exists('zenx_calculator_mode')) {
             return;
         }
         $candidates = [];
         if (defined('DIR_FS_CATALOG') && defined('DIR_WS_TEMPLATE')) {
-            $candidates[] = DIR_FS_CATALOG . DIR_WS_TEMPLATE . 'common/jns_helpers.php';
+            $candidates[] = DIR_FS_CATALOG . DIR_WS_TEMPLATE . 'common/zenx_helpers.php';
+            $candidates[] = DIR_FS_CATALOG . DIR_WS_TEMPLATE . 'common/jns_helpers.php'; // legacy filename
         }
         if (defined('DIR_FS_CATALOG')) {
-            $candidates[] = DIR_FS_CATALOG . 'includes/templates/jns_bootstrap5/common/jns_helpers.php';
+            $candidates[] = DIR_FS_CATALOG . 'includes/templates/zenx_bootstrap5/common/zenx_helpers.php';
+            $candidates[] = DIR_FS_CATALOG . 'includes/templates/zenx_bootstrap5/common/zenx_helpers.php';
+            $candidates[] = DIR_FS_CATALOG . 'includes/templates/jns_bootstrap5/common/jns_helpers.php'; // legacy // legacy
         }
         foreach (array_unique($candidates) as $file) {
             if (is_file($file)) {
@@ -89,16 +105,16 @@ class zcJnsQuickview extends base
     private function swatches(array $row): array
     {
         global $db;
-        if (!function_exists('jns_swatches_allowed')
-            || !jns_swatches_allowed((int)$row['master_categories_id'], (string)$row['products_name'])) {
+        if (!function_exists('zenx_swatches_allowed')
+            || !zenx_swatches_allowed((int)$row['master_categories_id'], (string)$row['products_name'])) {
             return [];
         }
         $pid = (int)$row['products_id'];
         $master = (int)$row['master_categories_id'];
         $ids = [];
-        if ($db->Execute("SHOW TABLES LIKE '" . (defined('DB_PREFIX') ? DB_PREFIX : '') . "products_xsell'")->RecordCount() > 0) {
+        if ($db->Execute("SHOW TABLES LIKE '" . $this->xsellTable() . "'")->RecordCount() > 0) {
             $r = $db->Execute(
-                "SELECT xsell_id FROM " . (defined('DB_PREFIX') ? DB_PREFIX : '') . "products_xsell WHERE products_id = " . $pid .
+                "SELECT xsell_id FROM " . $this->xsellTable() . " WHERE products_id = " . $pid .
                 " ORDER BY sort_order, xsell_id LIMIT 60"
             );
             while (!$r->EOF) {
@@ -107,8 +123,8 @@ class zcJnsQuickview extends base
             }
         }
         $rows = [];
-        if ($ids && function_exists('jns_product_rows')) {
-            foreach (jns_product_rows($ids) as $candidate) {
+        if ($ids && function_exists('zenx_product_rows')) {
+            foreach (zenx_product_rows($ids) as $candidate) {
                 if ((int)$candidate['master_categories_id'] === $master) {
                     $rows[] = $candidate;
                 }
@@ -128,8 +144,8 @@ class zcJnsQuickview extends base
                 $ids[] = (int)$r->fields['products_id'];
                 $r->MoveNext();
             }
-            if (count($ids) > 1 && count($ids) <= 60 && function_exists('jns_product_rows')) {
-                $rows = jns_product_rows($ids);
+            if (count($ids) > 1 && count($ids) <= 60 && function_exists('zenx_product_rows')) {
+                $rows = zenx_product_rows($ids);
             }
         }
         $out = [];
@@ -156,14 +172,11 @@ class zcJnsQuickview extends base
         if ($pid <= 0) {
             return ['ok' => false, 'error' => 'product', 'message' => 'No product selected.'];
         }
-        $mapCols = ($this->productColumn('map_enabled') && $this->productColumn('map_price'))
-            ? 'p.map_enabled, p.map_price' : '0 AS map_enabled, NULL AS map_price';
-        $shippingCol = $this->productColumn('Shipping') ? 'p.Shipping' : "'' AS Shipping";
         $r = $db->Execute(
             "SELECT p.products_id, p.products_status, p.products_image, p.products_price,
-                    p.product_is_call, p.product_is_free, " . $mapCols . ", p.products_quantity,
+                    p.product_is_call, p.product_is_free, " . $this->optCol('map_enabled', 'map_enabled', '0') . ", " . $this->optCol('map_price', 'map_price', '0') . ", p.products_quantity,
                     p.master_categories_id, p.manufacturers_id, p.products_model,
-                    p.products_quantity_order_min, p.products_quantity_order_units, " . $shippingCol . ",
+                    p.products_quantity_order_min, p.products_quantity_order_units, " . $this->optCol('Shipping', 'Shipping', "''") . ",
                     pd.products_name, pd.products_description,
                     m.manufacturers_name, s.specials_new_products_price
              FROM " . TABLE_PRODUCTS . " p
@@ -182,8 +195,8 @@ class zcJnsQuickview extends base
             && (float)$row['specials_new_products_price'] > 0
             && (float)$row['specials_new_products_price'] < $price
             ? (float)$row['specials_new_products_price'] : null;
-        $isCfp = function_exists('jns_is_cfp')
-            ? jns_is_cfp($row)
+        $isCfp = function_exists('zenx_is_cfp')
+            ? zenx_is_cfp($row)
             : ((int)$row['product_is_call'] === 1 || ($price <= 0 && (int)$row['product_is_free'] !== 1));
         $isMap = (int)($row['map_enabled'] ?? 0) === 1;
         $mapMessage = $isMap
@@ -192,18 +205,21 @@ class zcJnsQuickview extends base
                 : "Priced so low, we're not able to advertise it. Add to cart for price.")
             : '';
         $hidePrice = $isMap || $isCfp;
-        $unit = function_exists('jns_unit_label') ? jns_unit_label((int)$row['master_categories_id']) : '';
+        $unit = function_exists('zenx_unit_label') ? zenx_unit_label((int)$row['master_categories_id']) : '';
 
         $stockText = 'Special Order';
         $stockClass = 'text-bg-light text-dark border';
         if (strcasecmp(trim((string)($row['Shipping'] ?? '')), 'Stock') === 0) {
             $stockText = 'In Stock';
             $stockClass = 'text-bg-success';
+        } elseif (function_exists('zenx_in_tree') && zenx_in_tree((int)$row['master_categories_id'], 9)) {
+            $stockText = 'DropShips';
+            $stockClass = 'text-bg-secondary';
         }
 
         $images = [];
-        if (function_exists('jns_gallery_images')) {
-            foreach (jns_gallery_images($row['products_image'] ?? '') as $image) {
+        if (function_exists('zenx_gallery_images')) {
+            foreach (zenx_gallery_images($row['products_image'] ?? '') as $image) {
                 $images[] = DIR_WS_IMAGES . $image;
             }
         } elseif (!empty($row['products_image'])) {
@@ -214,17 +230,17 @@ class zcJnsQuickview extends base
         if ($min <= 0) {
             $min = 1;
         }
-        $calcMode = function_exists('jns_calculator_mode') ? (int)jns_calculator_mode($row) : 0;
-        $coverage = function_exists('jns_calculator_coverage') ? (float)jns_calculator_coverage($row) : 1;
+        $calcMode = function_exists('zenx_calculator_mode') ? (int)zenx_calculator_mode($row) : 0;
+        $coverage = function_exists('zenx_calculator_coverage') ? (float)zenx_calculator_coverage($row) : 1;
         $calcPrice = function_exists('zen_get_products_actual_price')
             ? (float)zen_get_products_actual_price($pid)
             : ($special ?? $price);
-        $waste = function_exists('jns_tpl_setting')
-            ? max(0, min(50, (int)jns_tpl_setting('JNS_TPL_CALCULATOR_WASTE', '0'))) : 0;
-        $overage = function_exists('jns_tpl_setting')
-            ? max(0, min(25, (int)jns_tpl_setting('JNS_TPL_COVERAGE_OVERAGE', '10'))) : 10;
-        $override = $calcMode >= 3 && $calcMode <= 5 && function_exists('jns_calculator_override')
-            ? jns_calculator_override($pid) : null;
+        $waste = function_exists('zenx_tpl_setting')
+            ? max(0, min(50, (int)zenx_tpl_setting('ZENX_TPL_CALCULATOR_WASTE', '0'))) : 0;
+        $overage = function_exists('zenx_tpl_setting')
+            ? max(0, min(25, (int)zenx_tpl_setting('ZENX_TPL_COVERAGE_OVERAGE', '10'))) : 10;
+        $override = $calcMode >= 3 && $calcMode <= 5 && function_exists('zenx_calculator_override')
+            ? zenx_calculator_override($pid) : null;
         $qtyStep = $calcMode === 2 && $coverage > 1
             ? rtrim(rtrim(number_format($coverage, 2, '.', ''), '0'), '.') : 'any';
         $hasAttributes = function_exists('zen_has_product_attributes_values')
@@ -246,11 +262,11 @@ class zcJnsQuickview extends base
                 'description' => $this->shortDescription((string)($row['products_description'] ?? '')),
                 'images' => $images,
                 'url' => $url,
-                'calculator_url' => $calcMode > 0 ? $url . '#jnsCalcHeading' : '',
+                'calculator_url' => $calcMode > 0 ? $url . '#zenxCalcHeading' : '',
                 'is_cfp' => $isCfp,
                 'is_map' => $isMap,
                 'map_message' => $mapMessage,
-                'price' => $isMap ? $mapMessage : ($isCfp ? 'Call for Price' . (defined('JNS_TPL_HEADER_PHONE') && JNS_TPL_HEADER_PHONE !== '' ? ' — ' . JNS_TPL_HEADER_PHONE : '') : $currencies->format($special ?? $price)),
+                'price' => $isMap ? $mapMessage : ($isCfp ? 'Call for Price' . ($this->headerPhone() !== '' ? ' — ' . $this->headerPhone() : '') : $currencies->format($special ?? $price)),
                 'regular_price' => $special !== null && !$hidePrice ? $currencies->format($price) : '',
                 'sale_price' => $special !== null && !$hidePrice ? $currencies->format($special) : '',
                 'save_percent' => $special !== null && $price > 0 && !$hidePrice
@@ -269,7 +285,7 @@ class zcJnsQuickview extends base
                     'mode' => $calcMode,
                     'coverage' => $coverage,
                     'price' => $hidePrice ? 0 : $calcPrice,
-                    'price_formatted' => $hidePrice ? ($isMap ? $mapMessage : 'Call for Price' . (defined('JNS_TPL_HEADER_PHONE') && JNS_TPL_HEADER_PHONE !== '' ? ' — ' . JNS_TPL_HEADER_PHONE : '')) : $currencies->format($calcPrice),
+                    'price_formatted' => $hidePrice ? ($isMap ? $mapMessage : 'Call for Price' . ($this->headerPhone() !== '' ? ' — ' . $this->headerPhone() : '')) : $currencies->format($calcPrice),
                     'min' => $min,
                     'is_cfp' => $isCfp,
                     'is_map' => $isMap,

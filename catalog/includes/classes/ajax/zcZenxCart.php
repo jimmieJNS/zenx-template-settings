@@ -1,4 +1,5 @@
 <?php
+/** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
 /**
  * zenX Ajax pop-up cart (encapsulated).
  *
@@ -11,31 +12,43 @@
  * Price and attribute-required products are never silently added.
  *
  * Endpoint (core ajax front controller):
- *   ajax.php?act=jnsCart&method=add|remove|state   (POST, X-Requested-With)
+ *   ajax.php?act=zenxCart&method=add|remove|state   (POST, X-Requested-With)
  * Toggle: Tools > zenX Template Settings > Pop-up cart
- *         (JNS_TPL_POPUP_CART). When off, every method refuses.
+ *         (ZENX_TPL_POPUP_CART). When off, every method refuses.
  */
-class zcJnsCart extends base
+class zcZenxCart extends base
 {
-    /** Maximum order-instructions length (characters). */
-    const COMMENTS_MAX_LENGTH = 2000;
-
-
-    private function productColumn(string $column): bool
+    private function optCol(string $column, string $alias, string $default): string
     {
         global $db;
         static $cache = [];
         if (!isset($cache[$column])) {
-            $cache[$column] = !$db->Execute("SHOW COLUMNS FROM " . TABLE_PRODUCTS . " LIKE '" . $column . "'")->EOF;
+            $r = $db->Execute("SHOW COLUMNS FROM " . TABLE_PRODUCTS . " LIKE '" . zen_db_input($column) . "'");
+            $cache[$column] = !$r->EOF;
         }
-        return $cache[$column];
+        return $cache[$column] ? 'p.' . $column : $default . ' AS ' . $alias;
     }
+    private function xsellTable(): string
+    {
+        return (defined('DB_PREFIX') ? (string)DB_PREFIX : '') . 'products_xsell';
+    }
+
+    /** Maximum order-instructions length (characters). */
+    const COMMENTS_MAX_LENGTH = 2000;
 
     private function enabled(): bool
     {
+        if (defined('ZENX_TPL_POPUP_CART')) return (string)ZENX_TPL_POPUP_CART === '1';
+        // Dual-read legacy JNS_TPL_ key on pre-rename stores.
         return defined('JNS_TPL_POPUP_CART') && (string)JNS_TPL_POPUP_CART === '1';
     }
 
+    private function headerPhone(): string
+    {
+        if (defined('ZENX_TPL_HEADER_PHONE')) return (string)ZENX_TPL_HEADER_PHONE;
+        if (defined('JNS_TPL_HEADER_PHONE')) return (string)JNS_TPL_HEADER_PHONE; // legacy dual-read
+        return '';
+    }
     private function guard(): ?array
     {
         if (!$this->enabled()) {
@@ -66,9 +79,10 @@ class zcJnsCart extends base
      * for the cart's product ids; eligibility is the same rule as
      * freeShipping() (Advanced Shipper method 1 values, case-insensitive;
      * status 3 never counts; always-free status 1 always counts).
-     * Availability follows the listing filters: In Stock =
+     * Availability follows the listing filters (Dec 10 2026): In Stock =
      * Shipping 'Stock' with quantity on hand; everything else ships from
-     * the vendor, so it is never labelled "Out of Stock" in the cart.
+     * the vendor — the store can drop-ship it, so it is never labelled
+     * "Out of Stock" in the cart.
      * Returns [products_id => ['free_eligible'=>bool, 'always_free'=>bool,
      * 'availability'=>'in_stock'|'vendor']].
      */
@@ -76,9 +90,9 @@ class zcJnsCart extends base
     {
         global $db;
         $eligibleValues = [];
-        if ($db->Execute("SHOW TABLES LIKE '" . (defined('DB_PREFIX') ? DB_PREFIX : '') . "advshipper_method_custom_product_field_values'")->RecordCount() > 0) {
+        if ($db->Execute("SHOW TABLES LIKE 'advshipper_method_custom_product_field_values'")->RecordCount() > 0) {
             $r = $db->Execute(
-                "SELECT field_value FROM " . (defined('DB_PREFIX') ? DB_PREFIX : '') . "advshipper_method_custom_product_field_values WHERE method = 1"
+                "SELECT field_value FROM advshipper_method_custom_product_field_values WHERE method = 1"
             );
             while (!$r->EOF) {
                 // Case-insensitive like Advanced Shipper (D-Cut vs D-CUT).
@@ -93,11 +107,7 @@ class zcJnsCart extends base
         $out = [];
         if ($ids) {
             $r = $db->Execute(
-                "SELECT products_id, products_quantity, "
-                . ($this->productColumn('Shipping') ? "Shipping" : "'' AS Shipping")
-                . ", product_is_always_free_shipping, "
-                . ($this->productColumn('ships_from_vendor') ? "ships_from_vendor" : "0 AS ships_from_vendor")
-                . " FROM " . TABLE_PRODUCTS .
+                "SELECT products_id, products_quantity, Shipping, product_is_always_free_shipping, ships_from_vendor FROM " . TABLE_PRODUCTS .
                 " WHERE products_id IN (" . implode(',', array_keys($ids)) . ")"
             );
             while (!$r->EOF) {
@@ -105,13 +115,14 @@ class zcJnsCart extends base
                 $alwaysFree = (int)($row['product_is_always_free_shipping'] ?? 0);
                 // Status 3 = never free shipping: excluded even when its
                 // Shipping value is a Method-1 (free) value.
-                $eligible = $alwaysFree !== 3
-                    && (isset($eligibleValues[strtolower(trim((string)($row['Shipping'] ?? '')))])
-                    || $alwaysFree === 1);
-                $inStock = $this->productColumn('Shipping')
-                    ? (strtolower(trim((string)($row['Shipping'] ?? ''))) === 'stock'
-                        && (float)($row['products_quantity'] ?? 0) > 0)
-                    : (float)($row['products_quantity'] ?? 0) > 0;
+                // Status 1 = always free: ships free on its own (the
+                // always_free label), with no threshold math — it does
+                // not count toward the $100 bar for the rest of the
+                // cart, matching zenX Shipping's quote.
+                $eligible = $alwaysFree !== 3 && $alwaysFree !== 1
+                    && isset($eligibleValues[strtolower(trim((string)($row['Shipping'] ?? '')))]);
+                $inStock = strtolower(trim((string)($row['Shipping'] ?? ''))) === 'stock'
+                    && (float)($row['products_quantity'] ?? 0) > 0;
                 $out[(int)$row['products_id']] = [
                     'free_eligible' => $eligible,
                     'always_free' => $alwaysFree === 1,
@@ -124,20 +135,29 @@ class zcJnsCart extends base
     }
 
     /**
-     * Free-shipping progress toward JNS_TPL_FREE_SHIPPING_THRESHOLD
-     * (0 = disabled, the default): a cart line counts
+     * $100 free-shipping progress, mirroring live Advanced Shipper method 1
+     * ("FREE Shipping", rate table price 100-* = $0): a cart line counts
      * toward the threshold when its product Shipping field is one of the
      * method's custom-field values, or the product is always-free-shipping.
      */
     private function freeShipping(array $products, ?array $ship = null): array
     {
         global $db, $currencies;
-        $threshold = defined('JNS_TPL_FREE_SHIPPING_THRESHOLD') ? max(0.0, (float)JNS_TPL_FREE_SHIPPING_THRESHOLD) : 0.0;
+        $threshold = 100.0;
         $ship = $ship ?? $this->itemShipping($products);
         $eligible = 0.0;
         $hasIneligible = false;
+        $hasAlwaysFree = false;
+        $hasPaidLine = false;
         foreach ($products as $p) {
             $prid = (int)zen_get_prid($p['id']);
+            if (!empty($ship[$prid]['always_free'])) {
+                // Ships free by itself; no bar math, and not an
+                // ineligible line holding the rest back.
+                $hasAlwaysFree = true;
+                continue;
+            }
+            $hasPaidLine = true;
             $isEligible = (bool)($ship[$prid]['free_eligible'] ?? false);
             $line = (float)$p['final_price'] * (float)$p['quantity']
                 + (float)($p['onetime_charges'] ?? 0);
@@ -147,15 +167,19 @@ class zcJnsCart extends base
                 $hasIneligible = true;
             }
         }
-        $remaining = max(0.0, $threshold - $eligible);
+        // Always-free-only cart is fully qualified at $0 shipping.
+        $allAlwaysFree = $hasAlwaysFree && !$hasPaidLine;
+        $remaining = $allAlwaysFree ? 0.0 : max(0.0, $threshold - $eligible);
         return [
             'threshold' => $currencies->format($threshold),
             'eligible_total' => $currencies->format($eligible),
             'remaining' => $currencies->format($remaining),
-            'percent' => $threshold > 0 ? (int)min(100, round($eligible / $threshold * 100)) : 0,
-            'qualified' => $threshold > 0 && $eligible >= $threshold,
-            'has_eligible' => $eligible > 0,
+            'percent' => $allAlwaysFree ? 100
+                : (int)min(100, round($eligible / $threshold * 100)),
+            'qualified' => $allAlwaysFree || $eligible >= $threshold,
+            'has_eligible' => $allAlwaysFree || $eligible > 0,
             'has_ineligible' => $hasIneligible,
+            'has_always_free' => $hasAlwaysFree,
         ];
     }
 
@@ -201,7 +225,7 @@ class zcJnsCart extends base
             'items' => $items,
             'free_shipping' => $this->freeShipping($products, $ship),
             'cart_url' => html_entity_decode(zen_href_link(FILENAME_SHOPPING_CART), ENT_QUOTES, 'UTF-8'),
-            'checkout_url' => html_entity_decode(zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL'), ENT_QUOTES, 'UTF-8'),
+            'checkout_url' => html_entity_decode(zen_href_link((defined('ZENX_OPC_ENABLED') && in_array(strtolower(trim((string)ZENX_OPC_ENABLED)), ['true','1','yes','on'], true) && defined('FILENAME_ZENX_CHECKOUT')) ? FILENAME_ZENX_CHECKOUT : FILENAME_CHECKOUT_SHIPPING, '', 'SSL'), ENT_QUOTES, 'UTF-8'),
             'coupon' => $cs['coupon'],
             'comments' => isset($_SESSION['comments']) ? (string)$_SESSION['comments'] : '',
             'active_coupons' => self::activeCoupons(),
@@ -213,16 +237,14 @@ class zcJnsCart extends base
     {
         global $db, $currencies;
         $out = [];
-        if ($db->Execute("SHOW TABLES LIKE '" . (defined('DB_PREFIX') ? DB_PREFIX : '') . "products_xsell'")->RecordCount() === 0) {
+        if ($db->Execute("SHOW TABLES LIKE '" . $this->xsellTable() . "'")->RecordCount() === 0) {
             return $out;
         }
-        $mapCols = ($this->productColumn('map_enabled') && $this->productColumn('map_price'))
-            ? 'p.map_enabled, p.map_price' : '0 AS map_enabled, NULL AS map_price';
         $r = $db->Execute(
             "SELECT p.products_id, p.products_image, p.products_price, p.product_is_call,
-                    p.product_is_free, " . $mapCols . ", p.master_categories_id, p.products_quantity_order_min,
+                    p.product_is_free, " . $this->optCol('map_enabled', 'map_enabled', '0') . ", " . $this->optCol('map_price', 'map_price', '0') . ", p.master_categories_id, p.products_quantity_order_min,
                     pd.products_name, s.specials_new_products_price
-             FROM " . (defined('DB_PREFIX') ? DB_PREFIX : '') . "products_xsell x
+             FROM " . $this->xsellTable() . " x
              JOIN " . TABLE_PRODUCTS . " p ON p.products_id = x.xsell_id AND p.products_status = 1
              JOIN " . TABLE_PRODUCTS_DESCRIPTION . " pd
                ON pd.products_id = p.products_id AND pd.language_id = " . (int)$_SESSION['languages_id'] . "
@@ -278,7 +300,7 @@ class zcJnsCart extends base
     private function accessoriesForCart(): array
     {
         global $db;
-        $anchor = (int)($_SESSION['jns_cart_anchor_pid'] ?? 0);
+        $anchor = (int)(($_SESSION['zenx_cart_anchor_pid'] ?? $_SESSION['jns_cart_anchor_pid'] ?? 0));
         $candidates = [];
         if ($anchor > 0) {
             $candidates[] = $anchor;
@@ -336,12 +358,12 @@ class zcJnsCart extends base
             || ((float)$row['products_price'] <= 0 && (int)$row['product_is_free'] !== 1);
         if ($isCfp) {
             return ['ok' => false, 'error' => 'call_for_price',
-                'message' => 'Call for Price' . (defined('JNS_TPL_HEADER_PHONE') && JNS_TPL_HEADER_PHONE !== '' ? ' — ' . JNS_TPL_HEADER_PHONE : ''),
+                'message' => 'Call for Price' . ($this->headerPhone() !== '' ? ' — ' . $this->headerPhone() : ''),
                 'product_url' => $this->productUrl($pid)];
         }
         if (zen_get_products_allow_add_to_cart($pid) !== 'Y') {
             return ['ok' => false, 'error' => 'not_addable',
-                'message' => 'This product cannot be added to the cart online.' . (defined('JNS_TPL_HEADER_PHONE') && JNS_TPL_HEADER_PHONE !== '' ? ' Call ' . JNS_TPL_HEADER_PHONE . '.' : ''),
+                'message' => 'This product cannot be added to the cart online.' . ($this->headerPhone() !== '' ? ' Call ' . $this->headerPhone() . '.' : ''),
                 'product_url' => $this->productUrl($pid)];
         }
         // File-upload attributes need the normal product form, never Ajax.
@@ -413,7 +435,7 @@ class zcJnsCart extends base
                 $notice = 'Quantity adjusted to available stock.';
                 if ($qty <= 0) {
                     return ['ok' => false, 'error' => 'stock',
-                        'message' => 'That product is out of stock.' . (defined('JNS_TPL_HEADER_PHONE') && JNS_TPL_HEADER_PHONE !== '' ? ' Call ' . JNS_TPL_HEADER_PHONE . '.' : '')];
+                        'message' => 'That product is out of stock.' . ($this->headerPhone() !== '' ? ' Call ' . $this->headerPhone() . '.' : '')];
                 }
             }
         }
@@ -424,17 +446,17 @@ class zcJnsCart extends base
         // Anchor the accessories panel on this product — unless it was itself
         // added from the panel, in which case keep the original anchor so
         // the remaining accessories (moldings, barriers) stay on offer.
-        $anchor = (int)($_SESSION['jns_cart_anchor_pid'] ?? 0);
+        $anchor = (int)(($_SESSION['zenx_cart_anchor_pid'] ?? $_SESSION['jns_cart_anchor_pid'] ?? 0));
         $keepAnchor = false;
         if ($anchor > 0 && $anchor !== $pid
-            && $db->Execute("SHOW TABLES LIKE '" . (defined('DB_PREFIX') ? DB_PREFIX : '') . "products_xsell'")->RecordCount() > 0) {
+            && $db->Execute("SHOW TABLES LIKE '" . $this->xsellTable() . "'")->RecordCount() > 0) {
             $keepAnchor = $db->Execute(
-                "SELECT 1 FROM " . (defined('DB_PREFIX') ? DB_PREFIX : '') . "products_xsell WHERE products_id = " . $anchor .
+                "SELECT 1 FROM " . $this->xsellTable() . " WHERE products_id = " . $anchor .
                 " AND xsell_id = " . $pid . " LIMIT 1"
             )->RecordCount() > 0;
         }
         if (!$keepAnchor) {
-            $_SESSION['jns_cart_anchor_pid'] = $pid;
+            $_SESSION['zenx_cart_anchor_pid'] = $pid;
         }
 
         return $this->cartState([
@@ -468,8 +490,8 @@ class zcJnsCart extends base
     }
 
     /* ---------- Discount coupon + order instructions ----------
-     * Ported from the old test-site cart drawer (jns-template
-     * zcJnsCart, Dec 6 2026), adapted to this class: responses use
+     * Ported from the old test-site cart drawer (zenx-template
+     * zcZenxCart, Dec 6 2026), adapted to this class: responses use
      * the zenX ['ok' => ...] shape and every method goes through
      * guard() (POST + securityToken + pop-up enabled).
      *
@@ -582,11 +604,11 @@ class zcJnsCart extends base
             "ORDER BY c.coupon_code"
         );
         while (!$q->EOF) {
-            // Optional welcome-coupon integration: if a welcome coupon code
-            // is configured, don't advertise it to shoppers who can't use it.
-            // Blank (default) disables this entirely.
-            $welcomeCode = defined('JNS_TPL_WELCOME_COUPON_CODE') ? strtoupper(trim((string)JNS_TPL_WELCOME_COUPON_CODE)) : '';
-            if ($welcomeCode !== '' && strtoupper((string)($q->fields['coupon_code'] ?? '')) === $welcomeCode && !self::welcome5Eligible()) {
+            // zenX ZenxWelcomeCoupon: don't advertise WELCOME5 to shoppers
+            // who can't use it (not a new newsletter subscriber). The
+            // apply-time gate in ot_coupon::performValidations() is what
+            // enforces it; this only keeps the dropdown honest.
+            if (strtoupper((string)($q->fields['coupon_code'] ?? '')) === 'WELCOME5' && !self::welcome5Eligible()) {
                 $q->MoveNext();
                 continue;
             }
@@ -603,9 +625,9 @@ class zcJnsCart extends base
     }
 
     /**
-     * Optional welcome-coupon integration: may this shopper use the configured welcome coupon? Asks the
+     * zenX ZenxWelcomeCoupon: may this shopper use WELCOME5? Asks the
      * ot_coupon module (the rule lives there, in
-     * ot_coupon::jnsIsWelcome5Eligible()). Cached per request. Fail-open
+     * ot_coupon::zenxIsWelcome5Eligible()). Cached per request. Fail-open
      * (true) if the module can't be loaded — an ineligible apply is
      * still rejected with the real message by performValidations().
      */
@@ -617,6 +639,14 @@ class zcJnsCart extends base
         }
         $eligible = true;
         try {
+            if (class_exists('ZenxWelcomeCouponManager', false)
+                && method_exists('ZenxWelcomeCouponManager', 'isEligible')
+                && ZenxWelcomeCouponManager::enabled()
+            ) {
+                // zenX Welcome Coupon v1.1.0+: rule lives in the plugin.
+                $eligible = ZenxWelcomeCouponManager::isEligible();
+                return $eligible;
+            }
             if (!class_exists('ot_coupon', false)) {
                 // Load the module's language constants first, the same
                 // way couponModule()/ensureCouponLanguage() do, or the
@@ -642,7 +672,10 @@ class zcJnsCart extends base
             }
             if (class_exists('ot_coupon', false)) {
                 $coupon = new ot_coupon();
-                if (!empty($coupon->code) && method_exists($coupon, 'jnsIsWelcome5Eligible')) {
+                if (!empty($coupon->code) && method_exists($coupon, 'zenxIsWelcome5Eligible')) {
+                    $eligible = (bool)$coupon->zenxIsWelcome5Eligible();
+                } elseif (!empty($coupon->code) && method_exists($coupon, 'jnsIsWelcome5Eligible')) {
+                    // Legacy pre-rename core patch method name.
                     $eligible = (bool)$coupon->jnsIsWelcome5Eligible();
                 }
             }

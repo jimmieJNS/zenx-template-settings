@@ -1,6 +1,7 @@
 <?php
+/** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
 /** Template Settings catalog observer: reCAPTCHA widget+validation, contact-page map. */
-class zcObserverJnsTemplateSettings extends base
+class zcObserverZenxTemplateSettings extends base
 {
     public function __construct()
     {
@@ -11,13 +12,21 @@ class zcObserverJnsTemplateSettings extends base
             'NOTIFY_FOOTER_END',
         ]);
     }
-    private function setting($key, $default = '') { return defined($key) ? constant($key) : $default; }
+    private function setting($key, $default = '') {
+        if (defined($key)) return constant($key);
+        // Dual-read legacy JNS_TPL_ keys on pre-rename stores.
+        if (strpos((string)$key, 'ZENX_') === 0) {
+            $legacy = 'JNS_' . substr((string)$key, 5);
+            if (defined($legacy)) return constant($legacy);
+        }
+        return $default;
+    }
     private function recaptchaActive($pageKey)
     {
-        return $this->setting('JNS_TPL_RECAPTCHA_ENABLED', '0') === '1'
+        return $this->setting('ZENX_TPL_RECAPTCHA_ENABLED', '0') === '1'
             && $this->setting($pageKey, '1') === '1'
-            && $this->setting('JNS_TPL_RECAPTCHA_SITE_KEY') !== ''
-            && $this->setting('JNS_TPL_RECAPTCHA_SECRET_KEY') !== '';
+            && $this->setting('ZENX_TPL_RECAPTCHA_SITE_KEY') !== ''
+            && $this->setting('ZENX_TPL_RECAPTCHA_SECRET_KEY') !== '';
     }
     private function page()
     {
@@ -26,12 +35,12 @@ class zcObserverJnsTemplateSettings extends base
     public function updateNotifyHtmlHeadEnd(&$class, $eventID, $paramsArray)
     {
         $page = $this->page();
-        $active = ($page === 'create_account' && $this->recaptchaActive('JNS_TPL_RECAPTCHA_CREATE_ACCOUNT'))
-            || ($page === 'contact_us' && $this->recaptchaActive('JNS_TPL_RECAPTCHA_CONTACT'));
+        $active = ($page === 'create_account' && $this->recaptchaActive('ZENX_TPL_RECAPTCHA_CREATE_ACCOUNT'))
+            || ($page === 'contact_us' && $this->recaptchaActive('ZENX_TPL_RECAPTCHA_CONTACT'));
         if (!$active) return;
-        $site = htmlspecialchars($this->setting('JNS_TPL_RECAPTCHA_SITE_KEY'), ENT_QUOTES, 'UTF-8');
+        $site = htmlspecialchars($this->setting('ZENX_TPL_RECAPTCHA_SITE_KEY'), ENT_QUOTES, 'UTF-8');
         echo '<script src="https://www.google.com/recaptcha/api.js" async defer></script>' . "\n";
-        // Insert inside the form flow: into the template's #jnsRecaptchaSlot
+        // Insert inside the form flow: into the template's #zenxRecaptchaSlot
         // when present (contact form, under Message), otherwise before the
         // submit button's .buttonRow. Zen Cart submits are often
         // input[type=image], and appending to the form end left the widget
@@ -40,9 +49,9 @@ class zcObserverJnsTemplateSettings extends base
             . 'var f=document.querySelector("form[name=create_account],form[name=contact_us]")||document.querySelector(".centerColumn form");'
             . 'if(!f||f.querySelector(".g-recaptcha"))return;'
             . 'var d=document.createElement("div");d.className="g-recaptcha";d.setAttribute("data-sitekey","' . $site . '");'
-            . 'var slot=f.querySelector("#jnsRecaptchaSlot");'
+            . 'var slot=f.querySelector("#zenxRecaptchaSlot");'
             . 'if(slot){slot.appendChild(d);return;}'
-            . 'var wrap=document.createElement("div");wrap.className="jns-recaptcha-wrap";wrap.appendChild(d);'
+            . 'var wrap=document.createElement("div");wrap.className="zenx-recaptcha-wrap";wrap.appendChild(d);'
             . 'var b=f.querySelector("[type=submit],[type=image],button[type=submit]");'
             . 'var row=b&&b.closest?b.closest(".buttonRow"):null;'
             . 'if(row&&row.parentNode){row.parentNode.insertBefore(wrap,row);}'
@@ -55,11 +64,12 @@ class zcObserverJnsTemplateSettings extends base
         // Contact-page Google Map fallback (footer/homepage maps render in template).
         // The zenX template renders it inside <main> and sets this flag;
         // only fall back to after-footer output for other templates.
-        if (!empty($GLOBALS['jns_map_rendered'])) return;
-        $isContact = $this->page() === 'contact_us';
+        if (!empty($GLOBALS['zenx_map_rendered']) || !empty($GLOBALS['jns_map_rendered'])) return; // legacy flag dual-read
+        $isContact = $this->page() === 'contact_us'
+            || ($this->page() === 'page' && (int)($_GET['id'] ?? 0) === 17);
         if (!$isContact) return;
-        if ($this->setting('JNS_TPL_MAP_ENABLED', '1') !== '1' || $this->setting('JNS_TPL_MAP_ON_CONTACT', '1') !== '1') return;
-        $url = $this->setting('JNS_TPL_MAP_EMBED_URL');
+        if ($this->setting('ZENX_TPL_MAP_ENABLED', '1') !== '1' || $this->setting('ZENX_TPL_MAP_ON_CONTACT', '1') !== '1') return;
+        $url = $this->setting('ZENX_TPL_MAP_EMBED_URL');
         // Re-validate at render time; never output stored raw HTML.
         $p = parse_url($url);
         $host = strtolower($p['host'] ?? '');
@@ -67,8 +77,8 @@ class zcObserverJnsTemplateSettings extends base
         $ok = ($p['scheme'] ?? '') === 'https' && (($host === 'www.google.com' && strpos($path, '/maps/embed') === 0)
             || ($host === 'maps.google.com' && ($path === '/maps' || strpos($path, '/maps/embed') === 0)));
         if (!$ok) return;
-        $h = max(150, min(900, (int)$this->setting('JNS_TPL_MAP_HEIGHT', '350')));
-        $title = htmlspecialchars($this->setting('JNS_TPL_MAP_TITLE', 'Map to our store'), ENT_QUOTES, 'UTF-8');
+        $h = max(150, min(900, (int)$this->setting('ZENX_TPL_MAP_HEIGHT', '350')));
+        $title = htmlspecialchars($this->setting('ZENX_TPL_MAP_TITLE', 'Map to our store'), ENT_QUOTES, 'UTF-8');
         echo '<div class="container-xl pb-4"><div class="ratio" style="--bs-aspect-ratio:0;height:' . $h . 'px">'
             . '<iframe src="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '" title="' . $title . '" '
             . 'style="border:0;width:100%;height:100%" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>'
@@ -76,22 +86,22 @@ class zcObserverJnsTemplateSettings extends base
     }
     public function updateNotifyCreateAccountCaptchaCheck(&$class, $eventID, $paramsArray)
     {
-        if ($this->recaptchaActive('JNS_TPL_RECAPTCHA_CREATE_ACCOUNT')) $this->verify();
+        if ($this->recaptchaActive('ZENX_TPL_RECAPTCHA_CREATE_ACCOUNT')) $this->verify();
     }
     public function updateNotifyContactUsCaptchaCheck(&$class, $eventID, $paramsArray)
     {
-        if ($this->recaptchaActive('JNS_TPL_RECAPTCHA_CONTACT')) $this->verify();
+        if ($this->recaptchaActive('ZENX_TPL_RECAPTCHA_CONTACT')) $this->verify();
     }
     private function verify()
     {
         global $messageStack;
         $token = $_POST['g-recaptcha-response'] ?? '';
         $ok = false;
-        if ($token !== '' && function_exists('curl_init')) {
+        if ($token !== '') {
             $ch = curl_init('https://www.google.com/recaptcha/api/siteverify');
             curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8,
                 CURLOPT_POSTFIELDS => http_build_query([
-                    'secret' => $this->setting('JNS_TPL_RECAPTCHA_SECRET_KEY'),
+                    'secret' => $this->setting('ZENX_TPL_RECAPTCHA_SECRET_KEY'),
                     'response' => $token,
                     'remoteip' => $_SERVER['REMOTE_ADDR'] ?? '',
                 ])]);
@@ -101,8 +111,6 @@ class zcObserverJnsTemplateSettings extends base
             $ok = !empty($data['success']);
             // Fail safe: if Google is unreachable, do not block real customers.
             if ($resp === false) $ok = true;
-        } elseif ($token !== '') {
-            $ok = true; // cURL unavailable: fail safe, do not block customers.
         }
         if (!$ok) {
             $GLOBALS['antiSpam'] = 'spam';
