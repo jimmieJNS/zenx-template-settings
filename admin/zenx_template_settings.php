@@ -12,10 +12,14 @@ $tabs = [
         'ZENX_TPL_LAYOUT_MODE', 'ZENX_TPL_PAGE_LOADER_MODE', 'ZENX_TPL_PAGE_LOADER_TEXT',
         'ZENX_TPL_PAGE_LOADER_IMAGE', 'ZENX_TPL_PAGE_LOADER_USE_LOGO',
         'ZENX_TPL_PAGE_LOADER_COLOR', 'ZENX_TPL_PAGE_LOADER_BG', 'ZENX_TPL_PAGE_LOADER_TIMEOUT']],
-    'styles' => ['Styles', 'zenX style variants for any retail or service business. Classic is the current look and the default for every choice, so nothing changes until you pick another style. Each choice has a visual preview thumbnail — click a thumbnail to select it, then Save Settings to apply it; you do not have to save and reload just to see what a style looks like. Header, homepage, and footer styles change those areas; category tile and category label styles can be combined; product badge style changes Sale and Call for Price labels on product images; product card / listing style changes cards, with List applying to category listing pages. Each style below is in its own section — open one to see its previews.', [
+    'styles' => ['Styles', 'zenX style variants for any retail or service business. Classic is the current look and the default for every choice, so nothing changes until you pick another style. Each choice has a visual preview thumbnail — click a thumbnail to select it, then Save Settings to apply it; you do not have to save and reload just to see what a style looks like. Header, homepage, and footer styles change those areas; category tile and category label styles can be combined; product badge style changes Sale and Call for Price labels on product images; product card / listing style changes cards, with List applying to category listing pages; breadcrumb style (Simple, Pill, Chevron, or Slash) changes the Home / Category / Product trail at the top of inner pages, with its own link, current-page, background, and separator colors, text size, separator character, and optional home icon below it — the preview inside the Breadcrumb style section updates as you change them, and the SEO BreadcrumbList structured data is not affected. Each style below is in its own section — open one to see its previews.', [
         'ZENX_TPL_HEADER_STYLE', 'ZENX_TPL_HOME_LAYOUT', 'ZENX_TPL_FOOTER_STYLE',
         'ZENX_TPL_CATEGORY_TILE_STYLE', 'ZENX_TPL_CATEGORY_LABEL_STYLE',
-        'ZENX_TPL_PRODUCT_BADGE_STYLE', 'ZENX_TPL_LISTING_STYLE']],
+        'ZENX_TPL_PRODUCT_BADGE_STYLE', 'ZENX_TPL_LISTING_STYLE',
+        'ZENX_TPL_BREADCRUMB_STYLE', 'ZENX_TPL_BREADCRUMB_COLOR_LINK',
+        'ZENX_TPL_BREADCRUMB_COLOR_TEXT', 'ZENX_TPL_BREADCRUMB_COLOR_BG',
+        'ZENX_TPL_BREADCRUMB_COLOR_SEPARATOR', 'ZENX_TPL_BREADCRUMB_SIZE',
+        'ZENX_TPL_BREADCRUMB_SEPARATOR', 'ZENX_TPL_BREADCRUMB_HOME_ICON']],
     'logo' => ['Logo & Favicon', 'Upload your own logo and favicon, and control where and how large the logo appears.', [
         'ZENX_TPL_LOGO_ALT', 'ZENX_TPL_LOGO_WIDTH', 'ZENX_TPL_LOGO_HEIGHT',
         'ZENX_TPL_LOGO_ON_HEADER', 'ZENX_TPL_LOGO_ON_FOOTER']],
@@ -123,6 +127,7 @@ function zenx_style_preview($kind, $value) {
         . '<span class="pv-hero"><i></i><i></i></span>'
         . '<span class="pv-main"><i class="pv-tile"></i><i class="pv-tile"></i><i class="pv-tile"></i></span>'
         . '<span class="pv-label">Category</span><span class="pv-badge">SALE</span>'
+        . '<span class="pv-crumbs"><b>Home</b><em>›</em><b>Category</b><em>›</em><span>Product</span></span>'
         . '<span class="pv-stars">★★★★★</span><span class="pv-lines"><i></i><i></i><i></i></span>'
         . '<span class="pv-foot"><i></i><i></i><i></i></span></span>';
 }
@@ -482,7 +487,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'ZENX_TPL_SEARCH_PLACEHOLDER_SPEED' => [30, 300],
                     'ZENX_TPL_SEARCH_SUGGESTIONS_MIN_CHARS' => [1, 10],
                     'ZENX_TPL_SEARCH_SUGGESTIONS_MAX_RESULTS' => [1, 20],
-                    'ZENX_TPL_CAROUSEL_INTERVAL' => [3, 15]];
+                    'ZENX_TPL_CAROUSEL_INTERVAL' => [3, 15],
+                    'ZENX_TPL_BREADCRUMB_SIZE' => [11, 20]];
                 // No font-size fallback: an int setting without an explicit
                 // range above accepts any non-negative value instead of
                 // wrongly inheriting the 12-22 base-font-size range.
@@ -500,8 +506,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'categorylabelstyle':
             case 'productbadgestyle':
             case 'listingstyle':
+            case 'breadcrumbstyle':
                 $styleChoices = zenx_tpl_style_choices()[$type] ?? [];
-                $values[$key] = isset($styleChoices[$raw]) ? $raw : 'classic';
+                $values[$key] = isset($styleChoices[$raw]) ? $raw : array_key_first($styleChoices);
+                break;
+            case 'breadcrumbseparator':
+                $values[$key] = in_array($raw, ['auto', 'chevron', 'slash', 'arrow', 'dot', 'pipe', 'none'], true) ? $raw : 'auto';
                 break;
             case 'pageloader':
                 $values[$key] = in_array($raw, ['off', 'default', 'custom'], true) ? $raw : 'default';
@@ -1031,6 +1041,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 [data-kind=greviewsstyle][data-value=badge] .pv-stars{font-size:20px;text-align:center}[data-kind=greviewsstyle][data-value=badge] .pv-main{padding:2px 38px}[data-kind=greviewsstyle][data-value=badge] .pv-tile{height:28px;border-radius:99px}
 [data-kind=greviewsstyle][data-value=carousel] .pv-main{padding:4px 24px}[data-kind=greviewsstyle][data-value=carousel] .pv-tile+.pv-tile{display:none}[data-kind=greviewsstyle][data-value=carousel]:before,[data-kind=greviewsstyle][data-value=carousel]:after{position:absolute;top:48px;font-size:22px;color:#1f6fb2}[data-kind=greviewsstyle][data-value=carousel]:before{content:'‹';left:7px}[data-kind=greviewsstyle][data-value=carousel]:after{content:'›';right:7px}
 
+/* Breadcrumb style previews + live preview (mirrors storefront CSS) */
+.pv-crumbs{display:none}
+[data-kind=breadcrumbstyle] .pv-top,[data-kind=breadcrumbstyle] .pv-nav,[data-kind=breadcrumbstyle] .pv-hero,[data-kind=breadcrumbstyle] .pv-main{display:none}
+[data-kind=breadcrumbstyle] .pv-crumbs{display:flex;align-items:center;gap:4px;padding:34px 8px 0;font-size:11px;white-space:nowrap}
+[data-kind=breadcrumbstyle] .pv-crumbs b{color:#1f6fb2;font-weight:600}
+[data-kind=breadcrumbstyle] .pv-crumbs em{color:#adb5bd;font-style:normal}
+[data-kind=breadcrumbstyle] .pv-crumbs span{color:#6c757d}
+[data-kind=breadcrumbstyle][data-value=pill] .pv-crumbs b,[data-kind=breadcrumbstyle][data-value=pill] .pv-crumbs>span{background:#eef4fa;border-radius:99px;padding:3px 8px}
+[data-kind=breadcrumbstyle][data-value=pill] .pv-crumbs em{display:none}
+[data-kind=breadcrumbstyle][data-value=chevron] .pv-crumbs{gap:2px}
+[data-kind=breadcrumbstyle][data-value=chevron] .pv-crumbs b,[data-kind=breadcrumbstyle][data-value=chevron] .pv-crumbs>span{background:#eef4fa;padding:4px 10px 4px 14px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,0 100%,8px 50%)}
+[data-kind=breadcrumbstyle][data-value=chevron] .pv-crumbs b:first-child{padding-left:10px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,0 100%)}
+[data-kind=breadcrumbstyle][data-value=chevron] .pv-crumbs em{display:none}
+[data-kind=breadcrumbstyle][data-value=slash] .pv-crumbs{text-transform:uppercase;letter-spacing:.06em;font-size:10px}
+.zenx-crumb-preview-box{border:1px solid #d7dde5;border-radius:8px;background:#fff;padding:14px 16px;margin:0 0 6px;overflow-x:auto}
+.zenx-breadcrumb{--zenx-crumb-link:#1f6fb2;--zenx-crumb-text:#6c757d;--zenx-crumb-bg:#eef4fa;--zenx-crumb-sep:#adb5bd;--zenx-crumb-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;font-size:var(--zenx-crumb-size);color:var(--zenx-crumb-text);line-height:1.5}
+.zenx-breadcrumb a{color:var(--zenx-crumb-link);text-decoration:none}
+.zenx-breadcrumb a:hover,.zenx-breadcrumb a:focus-visible{text-decoration:underline}
+.zenx-crumb-sep{color:var(--zenx-crumb-sep)}
+.zenx-crumb[aria-current=page]{color:var(--zenx-crumb-text);font-weight:600}
+.zenx-crumb-home{display:inline-flex;vertical-align:-.12em;margin-right:.3em}
+.zenx-breadcrumb--pill .zenx-crumb{background:var(--zenx-crumb-bg);border-radius:99px;padding:.22em .8em}
+.zenx-breadcrumb--chevron{gap:2px}
+.zenx-breadcrumb--chevron .zenx-crumb{background:var(--zenx-crumb-bg);padding:.3em 1em .3em 1.35em;clip-path:polygon(0 0,calc(100% - .65em) 0,100% 50%,calc(100% - .65em) 100%,0 100%,.65em 50%)}
+.zenx-breadcrumb--chevron .zenx-crumb:first-child{padding-left:.9em;clip-path:polygon(0 0,calc(100% - .65em) 0,100% 50%,calc(100% - .65em) 100%,0 100%)}
+.zenx-breadcrumb--slash{text-transform:uppercase;letter-spacing:.06em}
+
 .zenx-nav-checklist{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
 .zenx-nav-checklist label{display:flex;gap:8px;align-items:center;border:1px solid #d7dde5;border-radius:8px;padding:10px 12px;background:#f7fafc;cursor:pointer}
 .zenx-banner-overrides{border:1px solid #b9c9da;border-radius:10px;background:#f7fafc;padding:14px 16px;margin:6px 0 16px}
@@ -1269,7 +1306,7 @@ Changes save to the database and show on the storefront right away. Secret keys 
       <?php } ?>
     </div>
     <?php continue; } ?>
-    <?php if ($slug === 'styles' && isset(zenx_tpl_style_choices()[$type])) { $zenxStyleChoices = zenx_tpl_style_choices()[$type]; if (!isset($zenxStyleChoices[$cur])) $cur = 'classic'; $zenxStyleCurLabel = explode(' — ', $zenxStyleChoices[$cur], 2)[0]; ?>
+    <?php if ($slug === 'styles' && isset(zenx_tpl_style_choices()[$type])) { $zenxStyleChoices = zenx_tpl_style_choices()[$type]; if (!isset($zenxStyleChoices[$cur])) $cur = array_key_first($zenxStyleChoices); $zenxStyleCurLabel = explode(' — ', $zenxStyleChoices[$cur], 2)[0]; ?>
     <details class="zenx-style-group"<?php echo $key === 'ZENX_TPL_HEADER_STYLE' ? ' open' : ''; ?>>
       <summary><?php echo zenx_admin_e($title); ?> <span class="zenx-layout-current"><?php echo zenx_admin_e($zenxStyleCurLabel); ?></span></summary>
       <div class="zenx-style-group-body">
@@ -1285,6 +1322,12 @@ Changes save to the database and show on the storefront right away. Secret keys 
           </label>
           <?php } ?>
         </span>
+        <?php if ($key === 'ZENX_TPL_BREADCRUMB_STYLE') { ?>
+        <p class="zenx-note" style="margin:12px 0 6px"><strong>Live preview</strong> — updates as you pick a style and change the breadcrumb colors, size, separator, and home icon below. Save Settings to apply it to the store.</p>
+        <div class="zenx-crumb-preview-box">
+          <nav aria-label="Breadcrumb preview" id="zenxCrumbPreview" class="zenx-breadcrumb zenx-breadcrumb--simple"><span class="zenx-crumb"><a href="#" onclick="return false"><span class="zenx-crumb-home" aria-hidden="true" hidden><svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor"><path d="M8 1 1 7h2v7h4V9h2v5h4V7h2z"/></svg></span>Home</a></span><span class="zenx-crumb-sep" aria-hidden="true">›</span><span class="zenx-crumb"><a href="#" onclick="return false">Category</a></span><span class="zenx-crumb-sep" aria-hidden="true">›</span><span class="zenx-crumb" aria-current="page">Product</span></nav>
+        </div>
+        <?php } ?>
       </div>
     </details>
     <?php continue; } ?>
@@ -1298,7 +1341,7 @@ Changes save to the database and show on the storefront right away. Secret keys 
           <input type="color" id="<?php echo $key; ?>" name="<?php echo $key; ?>" value="<?php echo zenx_admin_e($cur); ?>" data-zenx-color>
           <input type="text" value="<?php echo zenx_admin_e($cur); ?>" data-zenx-color-text="<?php echo $key; ?>" aria-label="<?php echo zenx_admin_e($title); ?> hex">
         </span>
-      <?php } elseif (isset(zenx_tpl_style_choices()[$type])) { $zenxStyleChoices = zenx_tpl_style_choices()[$type]; if (!isset($zenxStyleChoices[$cur])) $cur = 'classic'; ?>
+      <?php } elseif (isset(zenx_tpl_style_choices()[$type])) { $zenxStyleChoices = zenx_tpl_style_choices()[$type]; if (!isset($zenxStyleChoices[$cur])) $cur = array_key_first($zenxStyleChoices); ?>
         <span class="zenx-style-grid" role="radiogroup" aria-label="<?php echo zenx_admin_e($title); ?> previews">
           <?php foreach ($zenxStyleChoices as $zenxStyleValue => $zenxStyleLabel) { $zenxParts = explode(' — ', $zenxStyleLabel, 2); ?>
           <label class="zenx-style-option">
@@ -1311,6 +1354,16 @@ Changes save to the database and show on the storefront right away. Secret keys 
           </label>
           <?php } ?>
         </span>
+      <?php } elseif ($type === 'breadcrumbseparator') { ?>
+        <select id="<?php echo $key; ?>" name="<?php echo $key; ?>">
+          <option value="auto" <?php echo $cur === 'auto' ? 'selected' : ''; ?>>Auto — match the breadcrumb style (default)</option>
+          <option value="chevron" <?php echo $cur === 'chevron' ? 'selected' : ''; ?>>Chevron ›</option>
+          <option value="slash" <?php echo $cur === 'slash' ? 'selected' : ''; ?>>Slash /</option>
+          <option value="arrow" <?php echo $cur === 'arrow' ? 'selected' : ''; ?>>Arrow →</option>
+          <option value="dot" <?php echo $cur === 'dot' ? 'selected' : ''; ?>>Dot •</option>
+          <option value="pipe" <?php echo $cur === 'pipe' ? 'selected' : ''; ?>>Pipe |</option>
+          <option value="none" <?php echo $cur === 'none' ? 'selected' : ''; ?>>None</option>
+        </select>
       <?php } elseif ($type === 'pageloader') { ?>
         <select id="<?php echo $key; ?>" name="<?php echo $key; ?>">
           <option value="off" <?php echo $cur === 'off' ? 'selected' : ''; ?>>Off — no page loader</option>
@@ -1686,6 +1739,26 @@ Changes save to the database and show on the storefront right away. Secret keys 
     if(mega){mega.style.background=g('ZENX_TPL_COLOR_MEGA_MENU_BG');mega.style.color=g('ZENX_TPL_COLOR_MEGA_MENU_TEXT');}
     btn.style.background=g('ZENX_TPL_COLOR_BUTTON_BG');btn.style.color=g('ZENX_TPL_COLOR_BUTTON_TEXT');
     link.style.color=g('ZENX_TPL_COLOR_LINK');sale.style.background=g('ZENX_TPL_COLOR_SALE_BADGE');
+    var crumb=document.getElementById('zenxCrumbPreview');
+    if(crumb){
+      var styleRadio=document.querySelector('input[name="ZENX_TPL_BREADCRUMB_STYLE"]:checked');
+      var cstyle=styleRadio?styleRadio.value:'simple';
+      crumb.className='zenx-breadcrumb zenx-breadcrumb--'+cstyle;
+      crumb.style.setProperty('--zenx-crumb-link',g('ZENX_TPL_BREADCRUMB_COLOR_LINK')||'#1f6fb2');
+      crumb.style.setProperty('--zenx-crumb-text',g('ZENX_TPL_BREADCRUMB_COLOR_TEXT')||'#6c757d');
+      crumb.style.setProperty('--zenx-crumb-bg',g('ZENX_TPL_BREADCRUMB_COLOR_BG')||'#eef4fa');
+      crumb.style.setProperty('--zenx-crumb-sep',g('ZENX_TPL_BREADCRUMB_COLOR_SEPARATOR')||'#adb5bd');
+      var csize=parseInt(g('ZENX_TPL_BREADCRUMB_SIZE'),10);if(!(csize>=11&&csize<=20))csize=14;
+      crumb.style.setProperty('--zenx-crumb-size',csize+'px');
+      var sepMap={chevron:'›',slash:'/',arrow:'→',dot:'•',pipe:'|',none:''};
+      var sepChoice=g('ZENX_TPL_BREADCRUMB_SEPARATOR')||'auto';
+      var sep=sepChoice==='auto'?(cstyle==='slash'?'/':'›'):(sepMap[sepChoice]||'›');
+      if(cstyle==='chevron')sep='';
+      crumb.querySelectorAll('.zenx-crumb-sep').forEach(function(el){el.textContent=sep;el.style.display=sep===''?'none':'';});
+      var homeIcon=document.getElementById('ZENX_TPL_BREADCRUMB_HOME_ICON');
+      var homeSpan=crumb.querySelector('.zenx-crumb-home');
+      if(homeSpan)homeSpan.hidden=!(homeIcon&&homeIcon.checked);
+    }
   }
   document.querySelectorAll('[data-zenx-color]').forEach(function(c){
     var t=document.querySelector('[data-zenx-color-text="'+c.id+'"]');

@@ -1,8 +1,8 @@
-# zenX Template Settings v1.0.1
+# zenX Template Settings v1.0.3
 
 Admin settings for the zenX commerce template: branding (logo/favicon),
 fonts, colors, labels, header/footer/homepage layouts, mega menu,
-feature toggles, optional calculators/visualizer, reCAPTCHA, contact
+feature toggles, breadcrumb styles (Simple/Pill/Chevron/Slash with colors, size, separator, home icon, and live preview in the Styles tab), optional calculators/visualizer, reCAPTCHA, contact
 map, instant search suggestions, Quick View, and the Ajax pop-up cart.
 
 - Admin: Tools > zenX Template Settings (tabbed; Save Settings saves

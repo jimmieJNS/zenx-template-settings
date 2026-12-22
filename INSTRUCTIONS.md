@@ -10,12 +10,12 @@ template.
 1. Install the zenX template first and select it in
    Admin > Tools > Template Selection.
 2. Copy `ZenxTemplateSettings` into `zc_plugins/` so the plugin lives
-   at `zc_plugins/ZenxTemplateSettings/v1.0.1/`.
+   at `zc_plugins/ZenxTemplateSettings/v1.0.3/`.
 3. Admin > Modules > Plugin Manager > install **zenX Template Settings**.
 4. Admin > Tools > zenX Template Settings (tabbed; Save Settings saves
    every tab together): branding (logo/favicon), fonts, colors,
    labels, header/footer/homepage layouts, mega menu, feature
-   toggles, optional calculators/visualizer, reCAPTCHA, contact map,
+   toggles, breadcrumb styles (Styles tab, with live preview), optional calculators/visualizer, reCAPTCHA, contact map,
    instant search suggestions, Quick View and the Ajax pop-up cart.
    Logo/favicon/banner uploads go to the active template's `images/`
    folder. Footer/product-help text blocks are Define Pages
