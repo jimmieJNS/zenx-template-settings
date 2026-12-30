@@ -1,4 +1,4 @@
-# zenX Template Settings v1.0.3
+# zenX Template Settings v1.0.11
 
 Admin settings for the zenX commerce template: branding (logo/favicon),
 fonts, colors, labels, header/footer/homepage layouts, mega menu,
@@ -21,7 +21,7 @@ map, instant search suggestions, Quick View, and the Ajax pop-up cart.
   are updated.
 - Editable footer/product-help text blocks are Define Pages:
   `define_zenx_footer_message.php` and `define_zenx_product_help.php`
-  (Tools > Define Pages Editor; `{phone}` inserts the linked header
+  (Tools > Define Pages Editor; `{phone}` inserts the linked call-us
   phone). The installer copies any merchant-edited pre-rename
   `define_jns_*` content across and never overwrites existing files.
 - Logo/favicon/banner/loader uploads go to the active template's
@@ -31,3 +31,32 @@ map, instant search suggestions, Quick View, and the Ajax pop-up cart.
 Install via Tools > Plugin Manager. Upgrading from the pre-rename
 release: install this version, then delete the old plugin folder.
 Uninstall removes the settings and admin page.
+
+## Changelog
+
+- **v1.0.11** — Pop-up cart no longer fails on stores without the custom Shipping and ships_from_vendor product columns; settings page now listed under Tools as documented; saving no longer reports a missing catalog category on stores that never picked one; uninstall removes the empty hidden configuration group; minimum-advertised-price message uses the store currency; default newsletter pop-up text no longer promises a coupon code. Free shipping amount for the pop-up cart is now a setting (0 hides the bar); unexpected list input no longer causes PHP errors; direct file requests are refused; calls deprecated in PHP 8.5 removed; help text made store-neutral; settings page stays readable when the computer is in dark mode. Existing settings preserved.
+
+- **v1.0.10** — Shipping estimator note settings on the Cart & Checkout
+  tab: `ZENX_TPL_SHIPPING_NOTE_ENABLED` (on by default) turns the
+  template's "Shipping look too high?" note off and
+  `ZENX_TPL_SHIPPING_NOTE_TEXT` replaces its wording (plain text; HTML
+  shows as text; `{phone}` = linked call-us number, `{contact}` =
+  linked "contact us"; blank = default wording). These are the
+  settings zenX Template v1.0.23 reads. Quick View, pop-up cart and
+  search suggestions now show the call-us number (same fallback chain)
+  in Call for Price / call messages instead of only the Store phone.
+  Installer-seeded Define Pages use the call-us wording. Installer
+  seeds the two new settings on install/upgrade; existing settings
+  and data are preserved.
+
+- **v1.0.9** — Call-us phone field on the Header & Menu tab
+  (`ZENX_TPL_CALL_US_PHONE`, blank by default). The template's
+  "call us" sections use it when set; blank falls back to the
+  Store phone, then the My Store customer-service/store
+  telephone. Validated (digits with + ( ) - . grouping, 7-15
+  digits, no letters/extension); invalid input keeps the saved
+  value. No other settings or data changes.
+
+- **v1.0.8** — manifest completed to all nine claimed Zen Cart
+  releases (2.0.0-2.2.3, including v202/v211/v220) and
+  `minZcVersion` 2.0.0 added. No settings or data changes.

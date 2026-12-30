@@ -1,5 +1,6 @@
 <?php
 /** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
+if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
 /** Template Settings catalog observer: reCAPTCHA widget+validation, contact-page map. */
 class zcObserverZenxTemplateSettings extends base
 {
@@ -34,6 +35,9 @@ class zcObserverZenxTemplateSettings extends base
     }
     public function updateNotifyHtmlHeadEnd(&$class, $eventID, $paramsArray)
     {
+        if ((float)$this->setting('ZENX_TPL_FREE_SHIPPING_THRESHOLD', '0') <= 0) {
+            echo '<style>#zenxFreeShippingBanner{display:none!important}</style>' . "\n";
+        }
         $page = $this->page();
         $active = ($page === 'create_account' && $this->recaptchaActive('ZENX_TPL_RECAPTCHA_CREATE_ACCOUNT'))
             || ($page === 'contact_us' && $this->recaptchaActive('ZENX_TPL_RECAPTCHA_CONTACT'));
@@ -95,7 +99,7 @@ class zcObserverZenxTemplateSettings extends base
     private function verify()
     {
         global $messageStack;
-        $token = $_POST['g-recaptcha-response'] ?? '';
+        $token = is_string($_POST['g-recaptcha-response'] ?? null) ? $_POST['g-recaptcha-response'] : '';
         $ok = false;
         if ($token !== '') {
             $ch = curl_init('https://www.google.com/recaptcha/api/siteverify');
@@ -106,7 +110,6 @@ class zcObserverZenxTemplateSettings extends base
                     'remoteip' => $_SERVER['REMOTE_ADDR'] ?? '',
                 ])]);
             $resp = curl_exec($ch);
-            curl_close($ch);
             $data = json_decode((string)$resp, true);
             $ok = !empty($data['success']);
             // Fail safe: if Google is unreachable, do not block real customers.

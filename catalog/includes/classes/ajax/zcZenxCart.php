@@ -1,5 +1,6 @@
 <?php
 /** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
+if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
 /**
  * zenX Ajax pop-up cart (encapsulated).
  *
@@ -43,10 +44,18 @@ class zcZenxCart extends base
         return defined('JNS_TPL_POPUP_CART') && (string)JNS_TPL_POPUP_CART === '1';
     }
 
-    private function headerPhone(): string
+    /** Call-us phone: ZENX_TPL_CALL_US_PHONE when set, otherwise the
+     * Store phone, otherwise the My Store telephone (same chain as the
+     * template's zenx_call_us_phone()). */
+    private function callUsPhone(): string
     {
-        if (defined('ZENX_TPL_HEADER_PHONE')) return (string)ZENX_TPL_HEADER_PHONE;
-        if (defined('JNS_TPL_HEADER_PHONE')) return (string)JNS_TPL_HEADER_PHONE; // legacy dual-read
+        foreach (['ZENX_TPL_CALL_US_PHONE', 'JNS_TPL_CALL_US_PHONE',
+                  'ZENX_TPL_HEADER_PHONE', 'JNS_TPL_HEADER_PHONE',
+                  'STORE_TELEPHONE_CUSTSERVICE', 'STORE_TELEPHONE'] as $key) {
+            if (defined($key) && trim((string)constant($key)) !== '') {
+                return trim((string)constant($key));
+            }
+        }
         return '';
     }
     private function guard(): ?array
@@ -57,7 +66,7 @@ class zcZenxCart extends base
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             return ['ok' => false, 'error' => 'method', 'message' => 'POST required.'];
         }
-        $token = (string)($_POST['securityToken'] ?? '');
+        $token = is_string($_POST['securityToken'] ?? null) ? $_POST['securityToken'] : '';
         $sessionToken = (string)($_SESSION['securityToken'] ?? '');
         if ($token === '' || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
             return ['ok' => false, 'error' => 'token', 'message' => 'Your session expired. Please reload the page and try again.'];
@@ -107,8 +116,8 @@ class zcZenxCart extends base
         $out = [];
         if ($ids) {
             $r = $db->Execute(
-                "SELECT products_id, products_quantity, Shipping, product_is_always_free_shipping, ships_from_vendor FROM " . TABLE_PRODUCTS .
-                " WHERE products_id IN (" . implode(',', array_keys($ids)) . ")"
+                "SELECT p.products_id, p.products_quantity, p.product_is_always_free_shipping, " . $this->optCol('Shipping', 'Shipping', "''") . ", " . $this->optCol('ships_from_vendor', 'ships_from_vendor', '0') . " FROM " . TABLE_PRODUCTS .
+                " p WHERE p.products_id IN (" . implode(',', array_keys($ids)) . ")"
             );
             while (!$r->EOF) {
                 $row = $r->fields;
@@ -117,11 +126,13 @@ class zcZenxCart extends base
                 // Shipping value is a Method-1 (free) value.
                 // Status 1 = always free: ships free on its own (the
                 // always_free label), with no threshold math — it does
-                // not count toward the $100 bar for the rest of the
+                // not count toward the free-shipping bar for the rest of the
                 // cart, matching zenX Shipping's quote.
                 $eligible = $alwaysFree !== 3 && $alwaysFree !== 1
                     && isset($eligibleValues[strtolower(trim((string)($row['Shipping'] ?? '')))]);
-                $inStock = strtolower(trim((string)($row['Shipping'] ?? ''))) === 'stock'
+                // Stores without the custom Shipping column go by quantity alone.
+                $hasShippingColumn = strpos($this->optCol('Shipping', 'Shipping', "''"), 'p.') === 0;
+                $inStock = (!$hasShippingColumn || strtolower(trim((string)($row['Shipping'] ?? ''))) === 'stock')
                     && (float)($row['products_quantity'] ?? 0) > 0;
                 $out[(int)$row['products_id']] = [
                     'free_eligible' => $eligible,
@@ -135,7 +146,7 @@ class zcZenxCart extends base
     }
 
     /**
-     * $100 free-shipping progress, mirroring live Advanced Shipper method 1
+     * Free-shipping progress toward the Free shipping amount setting, matching Advanced Shipper method 1
      * ("FREE Shipping", rate table price 100-* = $0): a cart line counts
      * toward the threshold when its product Shipping field is one of the
      * method's custom-field values, or the product is always-free-shipping.
@@ -143,7 +154,8 @@ class zcZenxCart extends base
     private function freeShipping(array $products, ?array $ship = null): array
     {
         global $db, $currencies;
-        $threshold = 100.0;
+        $threshold = defined('ZENX_TPL_FREE_SHIPPING_THRESHOLD') ? (float)ZENX_TPL_FREE_SHIPPING_THRESHOLD
+            : (defined('JNS_TPL_FREE_SHIPPING_THRESHOLD') ? (float)JNS_TPL_FREE_SHIPPING_THRESHOLD : 0.0);
         $ship = $ship ?? $this->itemShipping($products);
         $eligible = 0.0;
         $hasIneligible = false;
@@ -175,8 +187,8 @@ class zcZenxCart extends base
             'eligible_total' => $currencies->format($eligible),
             'remaining' => $currencies->format($remaining),
             'percent' => $allAlwaysFree ? 100
-                : (int)min(100, round($eligible / $threshold * 100)),
-            'qualified' => $allAlwaysFree || $eligible >= $threshold,
+                : ($threshold > 0 ? (int)min(100, round($eligible / $threshold * 100)) : 0),
+            'qualified' => $allAlwaysFree || ($threshold > 0 && $eligible >= $threshold),
             'has_eligible' => $allAlwaysFree || $eligible > 0,
             'has_ineligible' => $hasIneligible,
             'has_always_free' => $hasAlwaysFree,
@@ -283,7 +295,7 @@ class zcZenxCart extends base
                 'url' => $this->productUrl($id),
                 'price' => (int)($row['map_enabled'] ?? 0) === 1
                     ? ((float)($row['map_price'] ?? 0) > 0
-                        ? '$' . round((float)$row['map_price'], 2) . ' For an even lower price, add to cart.'
+                        ? $currencies->format((float)$row['map_price']) . ' For an even lower price, add to cart.'
                         : "Priced so low, we're not able to advertise it. Add to cart for price.")
                     : $currencies->format($price),
                 'qty' => $min > 1 ? $min : 1,
@@ -358,12 +370,12 @@ class zcZenxCart extends base
             || ((float)$row['products_price'] <= 0 && (int)$row['product_is_free'] !== 1);
         if ($isCfp) {
             return ['ok' => false, 'error' => 'call_for_price',
-                'message' => 'Call for Price' . ($this->headerPhone() !== '' ? ' — ' . $this->headerPhone() : ''),
+                'message' => 'Call for Price' . ($this->callUsPhone() !== '' ? ' — ' . $this->callUsPhone() : ''),
                 'product_url' => $this->productUrl($pid)];
         }
         if (zen_get_products_allow_add_to_cart($pid) !== 'Y') {
             return ['ok' => false, 'error' => 'not_addable',
-                'message' => 'This product cannot be added to the cart online.' . ($this->headerPhone() !== '' ? ' Call ' . $this->headerPhone() . '.' : ''),
+                'message' => 'This product cannot be added to the cart online.' . ($this->callUsPhone() !== '' ? ' Call ' . $this->callUsPhone() . '.' : ''),
                 'product_url' => $this->productUrl($pid)];
         }
         // File-upload attributes need the normal product form, never Ajax.
@@ -435,7 +447,7 @@ class zcZenxCart extends base
                 $notice = 'Quantity adjusted to available stock.';
                 if ($qty <= 0) {
                     return ['ok' => false, 'error' => 'stock',
-                        'message' => 'That product is out of stock.' . ($this->headerPhone() !== '' ? ' Call ' . $this->headerPhone() . '.' : '')];
+                        'message' => 'That product is out of stock.' . ($this->callUsPhone() !== '' ? ' Call ' . $this->callUsPhone() . '.' : '')];
                 }
             }
         }
@@ -477,7 +489,7 @@ class zcZenxCart extends base
         if ($err = $this->guard()) {
             return $err;
         }
-        $uprid = (string)($_POST['uprid'] ?? '');
+        $uprid = is_string($_POST['uprid'] ?? null) ? $_POST['uprid'] : '';
         // Uprid is an int or int:hash — never pass arbitrary strings to the cart.
         if (!preg_match('/^\d+(:[a-f0-9]+)?$/', $uprid)) {
             return ['ok' => false, 'error' => 'product', 'message' => 'No cart item selected.'];
@@ -516,7 +528,7 @@ class zcZenxCart extends base
         if ($err = $this->guard()) {
             return $err;
         }
-        $code = isset($_POST['code']) ? trim((string)$_POST['code']) : '';
+        $code = is_string($_POST['code'] ?? null) ? trim($_POST['code']) : '';
         if ($code === '') {
             return ['ok' => false, 'error' => 'coupon', 'message' => 'Please enter a coupon code.'];
         }
@@ -565,7 +577,7 @@ class zcZenxCart extends base
         if ($err = $this->guard()) {
             return $err;
         }
-        $text = isset($_POST['comments']) ? (string)$_POST['comments'] : '';
+        $text = is_string($_POST['comments'] ?? null) ? $_POST['comments'] : '';
         $text = trim(strip_tags($text));
         if (mb_strlen($text) > self::COMMENTS_MAX_LENGTH) {
             $text = mb_substr($text, 0, self::COMMENTS_MAX_LENGTH);

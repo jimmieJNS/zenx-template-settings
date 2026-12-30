@@ -1,5 +1,6 @@
 <?php
 /** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
+if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
 use Zencart\PluginSupport\ScriptedInstaller as ScriptedInstallBase;
 
 class ScriptedInstaller extends ScriptedInstallBase
@@ -86,6 +87,40 @@ class ScriptedInstaller extends ScriptedInstallBase
         return !$r->EOF;
     }
 
+    /** ScriptedInstallHelpers (addConfigurationKey/deleteConfigurationKeys)
+     *  arrived in Zen Cart 2.0.1; on 2.0.0 do the same work directly. */
+    private function zenxAddConfigurationKey(string $key, array $properties): void
+    {
+        if (method_exists($this, 'addConfigurationKey')) {
+            $this->addConfigurationKey($key, $properties);
+            return;
+        }
+        global $db;
+        $exists = $db->Execute("SELECT configuration_id FROM " . TABLE_CONFIGURATION
+            . " WHERE configuration_key = '" . $db->prepare_input($key) . "' LIMIT 1");
+        if (!$exists->EOF) return;
+        $data = ['configuration_key' => $key, 'date_added' => 'now()'];
+        foreach (['configuration_title', 'configuration_value', 'configuration_description',
+                  'configuration_group_id', 'sort_order', 'use_function', 'set_function',
+                  'val_function'] as $field) {
+            if (isset($properties[$field])) $data[$field] = $properties[$field];
+        }
+        zen_db_perform(TABLE_CONFIGURATION, $data);
+    }
+
+    private function zenxDeleteConfigurationKeys(array $keys): void
+    {
+        if (method_exists($this, 'deleteConfigurationKeys')) {
+            $this->deleteConfigurationKeys($keys);
+            return;
+        }
+        if (empty($keys)) return;
+        global $db;
+        $list = implode("','", array_map(static fn ($v) => $db->prepare_input((string)$v), $keys));
+        $db->Execute("DELETE FROM " . TABLE_CONFIGURATION
+            . " WHERE configuration_key IN ('" . $list . "')");
+    }
+
     protected function executeInstall()
     {
         $this->migrateRenamedPlugin();
@@ -106,7 +141,7 @@ class ScriptedInstaller extends ScriptedInstallBase
         $sort = 10;
         foreach (zenx_tpl_setting_defs() as $key => [$title, $default, $type]) {
             if ($this->zenxLegacyConfigExists($key)) { $sort++; continue; }
-            $this->addConfigurationKey($key, [
+            $this->zenxAddConfigurationKey($key, [
                 'configuration_title' => $title,
                 'configuration_value' => $default,
                 'configuration_description' => 'Managed on Tools > zenX Template Settings. Do not edit the secret keys here.',
@@ -119,8 +154,8 @@ class ScriptedInstaller extends ScriptedInstallBase
         $db->Execute("DELETE FROM " . TABLE_CONFIGURATION
             . " WHERE configuration_key IN ('ZENX_TPL_PRODUCT_HELP_MESSAGE', 'JNS_TPL_PRODUCT_HELP_MESSAGE')");
         $definePages = [
-            'define_zenx_product_help.php' => "<!-- Product page help message. Edit in Tools > Define Pages Editor. Use {phone} to insert the linked Header phone number. Leave blank to hide it. -->\nQuestions about this product? Call us — we're happy to help.\n",
-            'define_zenx_footer_message.php' => "<!-- Footer message. Edit in Tools > Define Pages Editor. Use {phone} to insert the linked Header phone number. Leave blank to hide it. -->\nFree installation estimates — call {phone}.\n",
+            'define_zenx_product_help.php' => "<!-- Product page help message. Edit in Tools > Define Pages Editor. Use {phone} to insert the linked call-us phone number. Leave blank to hide it. -->\nQuestions about this product? Call us at {phone} — we're happy to help.\n",
+            'define_zenx_footer_message.php' => "<!-- Footer message. Edit in Tools > Define Pages Editor. Use {phone} to insert the linked call-us phone number. Leave blank to hide it. -->\nQuestions? Call {phone}.\n",
         ];
         $catalogRoot = defined('DIR_FS_CATALOG') ? DIR_FS_CATALOG : dirname(__DIR__, 4) . '/';
         foreach (['', 'zenx_bootstrap5/'] as $override) {
@@ -148,7 +183,7 @@ class ScriptedInstaller extends ScriptedInstallBase
             WHERE page_key = 'configZenxTemplateSettings'");
         zen_deregister_admin_pages(['configZenxTemplateSettings', 'toolsZenxTemplateSettings']);
         zen_register_admin_page('toolsZenxTemplateSettings', 'BOX_TOOLS_ZENX_TEMPLATE_SETTINGS',
-            'FILENAME_ZENX_TEMPLATE_SETTINGS', '', 'configuration', 'Y', 910);
+            'FILENAME_ZENX_TEMPLATE_SETTINGS', '', 'tools', 'Y', 910);
 
         parent::executeInstall();
     }
@@ -165,8 +200,14 @@ class ScriptedInstaller extends ScriptedInstallBase
         require_once dirname(__DIR__) . '/admin/includes/zenx_tpl_defs.php';
         zen_deregister_admin_pages(['configZenxTemplateSettings', 'toolsZenxTemplateSettings']);
         $zenxKeys = array_keys(zenx_tpl_setting_defs());
-        $this->deleteConfigurationKeys(array_merge($zenxKeys,
+        $this->zenxDeleteConfigurationKeys(array_merge($zenxKeys,
             array_map(static fn($k) => 'JNS_' . substr((string)$k, 5), $zenxKeys)));
+        // Remove the hidden configuration group too, unless something else still uses it.
+        global $db;
+        $left = $db->Execute("SELECT configuration_id FROM " . TABLE_CONFIGURATION . " WHERE configuration_group_id = 900 LIMIT 1");
+        if ($left->EOF) {
+            $db->Execute("DELETE FROM " . TABLE_CONFIGURATION_GROUP . " WHERE configuration_group_id = 900");
+        }
         parent::executeUninstall();
     }
 }

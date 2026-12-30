@@ -1,5 +1,6 @@
 <?php
 /** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
+if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
 /**
  * zenX product Quick View (encapsulated).
  *
@@ -37,10 +38,18 @@ class zcZenxQuickview extends base
         return true;
     }
 
-    private function headerPhone(): string
+    /** Call-us phone: ZENX_TPL_CALL_US_PHONE when set, otherwise the
+     * Store phone, otherwise the My Store telephone (same chain as the
+     * template's zenx_call_us_phone()). */
+    private function callUsPhone(): string
     {
-        if (defined('ZENX_TPL_HEADER_PHONE')) return (string)ZENX_TPL_HEADER_PHONE;
-        if (defined('JNS_TPL_HEADER_PHONE')) return (string)JNS_TPL_HEADER_PHONE; // legacy dual-read
+        foreach (['ZENX_TPL_CALL_US_PHONE', 'JNS_TPL_CALL_US_PHONE',
+                  'ZENX_TPL_HEADER_PHONE', 'JNS_TPL_HEADER_PHONE',
+                  'STORE_TELEPHONE_CUSTSERVICE', 'STORE_TELEPHONE'] as $key) {
+            if (defined($key) && trim((string)constant($key)) !== '') {
+                return trim((string)constant($key));
+            }
+        }
         return '';
     }
     private function guard(): ?array
@@ -51,7 +60,7 @@ class zcZenxQuickview extends base
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             return ['ok' => false, 'error' => 'method', 'message' => 'POST required.'];
         }
-        $token = (string)($_POST['securityToken'] ?? '');
+        $token = is_string($_POST['securityToken'] ?? null) ? $_POST['securityToken'] : '';
         $sessionToken = (string)($_SESSION['securityToken'] ?? '');
         if ($token === '' || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
             return ['ok' => false, 'error' => 'token', 'message' => 'Your session expired. Please reload the page and try again.'];
@@ -176,7 +185,7 @@ class zcZenxQuickview extends base
             "SELECT p.products_id, p.products_status, p.products_image, p.products_price,
                     p.product_is_call, p.product_is_free, " . $this->optCol('map_enabled', 'map_enabled', '0') . ", " . $this->optCol('map_price', 'map_price', '0') . ", p.products_quantity,
                     p.master_categories_id, p.manufacturers_id, p.products_model,
-                    p.products_quantity_order_min, p.products_quantity_order_units, " . $this->optCol('Shipping', 'Shipping', "''") . ",
+                    p.products_quantity_order_min, p.products_quantity_order_units, " . $this->optCol('Shipping', 'Shipping', "''") . ", " . $this->optCol('ships_from_vendor', 'ships_from_vendor', '0') . ",
                     pd.products_name, pd.products_description,
                     m.manufacturers_name, s.specials_new_products_price
              FROM " . TABLE_PRODUCTS . " p
@@ -201,20 +210,26 @@ class zcZenxQuickview extends base
         $isMap = (int)($row['map_enabled'] ?? 0) === 1;
         $mapMessage = $isMap
             ? ((float)($row['map_price'] ?? 0) > 0
-                ? '$' . round((float)$row['map_price'], 2) . ' For an even lower price, add to cart.'
+                ? $currencies->format((float)$row['map_price']) . ' For an even lower price, add to cart.'
                 : "Priced so low, we're not able to advertise it. Add to cart for price.")
             : '';
         $hidePrice = $isMap || $isCfp;
         $unit = function_exists('zenx_unit_label') ? zenx_unit_label((int)$row['master_categories_id']) : '';
 
-        $stockText = 'Special Order';
+        // Same badge (text + class) as product cards, so the three editable
+        // badge labels and the stock rules stay in one place.
+        $stockBadge = function_exists('zenx_stock_badge') ? zenx_stock_badge($row) : '';
+        $stockText = trim(html_entity_decode(strip_tags($stockBadge), ENT_QUOTES, 'UTF-8'));
         $stockClass = 'text-bg-light text-dark border';
-        if (strcasecmp(trim((string)($row['Shipping'] ?? '')), 'Stock') === 0) {
-            $stockText = 'In Stock';
-            $stockClass = 'text-bg-success';
-        } elseif (function_exists('zenx_in_tree') && zenx_in_tree((int)$row['master_categories_id'], 9)) {
-            $stockText = 'DropShips';
-            $stockClass = 'text-bg-secondary';
+        if (preg_match('/class="badge ([^"]+)"/', $stockBadge, $stockMatch)) {
+            $stockClass = $stockMatch[1];
+        }
+        if ($stockText === '') {
+            $stockText = (float)($row['products_quantity'] ?? 0) > 0
+                ? (function_exists('zenx_label') ? zenx_label('ZENX_TPL_LABEL_IN_STOCK', 'In Stock') : 'In Stock')
+                : (function_exists('zenx_label') ? zenx_label('ZENX_TPL_LABEL_SPECIAL_ORDER', 'Special Order') : 'Special Order');
+            $stockClass = (float)($row['products_quantity'] ?? 0) > 0
+                ? 'text-bg-success' : 'text-bg-light text-dark border';
         }
 
         $images = [];
@@ -266,7 +281,7 @@ class zcZenxQuickview extends base
                 'is_cfp' => $isCfp,
                 'is_map' => $isMap,
                 'map_message' => $mapMessage,
-                'price' => $isMap ? $mapMessage : ($isCfp ? 'Call for Price' . ($this->headerPhone() !== '' ? ' — ' . $this->headerPhone() : '') : $currencies->format($special ?? $price)),
+                'price' => $isMap ? $mapMessage : ($isCfp ? 'Call for Price' . ($this->callUsPhone() !== '' ? ' — ' . $this->callUsPhone() : '') : $currencies->format($special ?? $price)),
                 'regular_price' => $special !== null && !$hidePrice ? $currencies->format($price) : '',
                 'sale_price' => $special !== null && !$hidePrice ? $currencies->format($special) : '',
                 'save_percent' => $special !== null && $price > 0 && !$hidePrice
@@ -285,7 +300,7 @@ class zcZenxQuickview extends base
                     'mode' => $calcMode,
                     'coverage' => $coverage,
                     'price' => $hidePrice ? 0 : $calcPrice,
-                    'price_formatted' => $hidePrice ? ($isMap ? $mapMessage : 'Call for Price' . ($this->headerPhone() !== '' ? ' — ' . $this->headerPhone() : '')) : $currencies->format($calcPrice),
+                    'price_formatted' => $hidePrice ? ($isMap ? $mapMessage : 'Call for Price' . ($this->callUsPhone() !== '' ? ' — ' . $this->callUsPhone() : '')) : $currencies->format($calcPrice),
                     'min' => $min,
                     'is_cfp' => $isCfp,
                     'is_map' => $isMap,

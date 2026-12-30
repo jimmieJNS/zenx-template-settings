@@ -1,6 +1,7 @@
 <?php
 /** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
-/** Template Settings admin page. Staging/live template settings, DB-backed. */
+/** Template Settings admin page. Template settings, stored in the database. */
+if (!is_file('includes/application_top.php')) { die('Illegal Access'); }
 require 'includes/application_top.php';
 require_once __DIR__ . '/includes/zenx_tpl_defs.php';
 
@@ -23,8 +24,8 @@ $tabs = [
     'logo' => ['Logo & Favicon', 'Upload your own logo and favicon, and control where and how large the logo appears.', [
         'ZENX_TPL_LOGO_ALT', 'ZENX_TPL_LOGO_WIDTH', 'ZENX_TPL_LOGO_HEIGHT',
         'ZENX_TPL_LOGO_ON_HEADER', 'ZENX_TPL_LOGO_ON_FOOTER']],
-    'header' => ['Header & Menu', 'Store phone, hours, address, header colors, rotating search placeholder text, instant search suggestions (products with pictures and prices, plus categories and brands, as the shopper types), mega menu, promo banner, and which main categories show in the menu. Untick a category to hide it from the menu (the category page itself stays live). Mega menu banner: set position to Side or Bottom for a sale/feature banner, Off to hide it; per-category overrides are below the banner fields.', [
-        'ZENX_TPL_HEADER_PHONE_ENABLED', 'ZENX_TPL_HEADER_PHONE', 'ZENX_TPL_HEADER_HOURS_ENABLED', 'ZENX_TPL_HEADER_HOURS',
+    'header' => ['Header & Menu', 'Store phone, optional call-us phone, hours, address, header colors, rotating search placeholder text, instant search suggestions (products with pictures and prices, plus categories and brands, as the shopper types), mega menu, promo banner, and which main categories show in the menu. Untick a category to hide it from the menu (the category page itself stays live). Mega menu banner: set position to Side or Bottom for a sale/feature banner, Off to hide it; per-category overrides are below the banner fields.', [
+        'ZENX_TPL_HEADER_PHONE_ENABLED', 'ZENX_TPL_HEADER_PHONE', 'ZENX_TPL_CALL_US_PHONE', 'ZENX_TPL_HEADER_HOURS_ENABLED', 'ZENX_TPL_HEADER_HOURS',
         'ZENX_TPL_HEADER_ADDRESS_ENABLED', 'ZENX_TPL_HEADER_ADDRESS', 'ZENX_TPL_HEADER_TEXT_PHONE', 'ZENX_TPL_LABEL_VISIT_HEADING', 'ZENX_TPL_SERVICE_AREA_TEXT', 'ZENX_TPL_COLOR_HEADER_BG', 'ZENX_TPL_COLOR_HEADER_TEXT',
         'ZENX_TPL_STICKY_HEADER',
         'ZENX_TPL_SEARCH_PLACEHOLDER_ROTATE', 'ZENX_TPL_SEARCH_PLACEHOLDER_PHRASES',
@@ -35,20 +36,20 @@ $tabs = [
         'ZENX_TPL_MEGA_MENU_COLUMNS', 'ZENX_TPL_NAV_HIDDEN_CATEGORIES',
         'ZENX_TPL_MEGA_BANNER_POSITION', 'ZENX_TPL_MEGA_BANNER_TITLE', 'ZENX_TPL_MEGA_BANNER_TEXT',
         'ZENX_TPL_MEGA_BANNER_LINK', 'ZENX_TPL_MEGA_BANNER_IMAGE', 'ZENX_TPL_MEGA_BANNER_OVERRIDES']],
-    'footer' => ['Footer', 'Footer colors. The footer message is editable in Tools > Define Pages Editor as define_zenx_footer_message.php; use {phone} for the linked Header phone, or leave it blank to hide it. Newsletter and map placement have their own tabs.', [
+    'footer' => ['Footer', 'Footer colors. The footer message is editable in Tools > Define Pages Editor as define_zenx_footer_message.php; use {phone} for the linked call-us phone, or leave it blank to hide it. Newsletter and map placement have their own tabs.', [
         'ZENX_TPL_COLOR_FOOTER_BG', 'ZENX_TPL_COLOR_FOOTER_TEXT']],
-    'colors' => ['Colors', 'Main template, mega menu bar, Add to Cart button, link, and sale colors. Mega menu bar background and text change the category menu bar under the header; pick a text color that contrasts with the background. The Accent color is the orange/gold used for product-card brand names (for example KIHOME), the highlighted part of the text logo in the header, Call for Price text, and accent bars. Change Accent color below to change all of those together. Header and footer colors are also on their own tabs.', [
+    'colors' => ['Colors', 'Main template, mega menu bar, Add to Cart button, link, and sale colors. Mega menu bar background and text change the category menu bar under the header; pick a text color that contrasts with the background. The Accent color is the orange/gold used for product-card brand names , the highlighted part of the text logo in the header, Call for Price text, and accent bars. Change Accent color below to change all of those together. Header and footer colors are also on their own tabs.', [
         'ZENX_TPL_COLOR_PRIMARY', 'ZENX_TPL_COLOR_ACCENT', 'ZENX_TPL_COLOR_MEGA_MENU_BG', 'ZENX_TPL_COLOR_MEGA_MENU_TEXT', 'ZENX_TPL_COLOR_BUTTON_BG', 'ZENX_TPL_COLOR_BUTTON_TEXT',
         'ZENX_TPL_COLOR_LINK', 'ZENX_TPL_COLOR_SALE_BADGE']],
     'fonts' => ['Fonts', 'Heading and body fonts, plus the base text size.', [
         'ZENX_TPL_FONT_HEADING', 'ZENX_TPL_FONT_BODY', 'ZENX_TPL_FONT_SIZE_BASE']],
     'product-images' => ['Product Images', 'Choose one product image style — Zen Cart Default, Lightbox, Slider + Lightbox, Slider + Hover Zoom + Lightbox, or Elevate Zoom Classic Vertical/Horizontal. Additional-picture thumbnails can sit below the main picture or in a vertical strip on its left or right where the style uses them; Elevate Zoom Classic Vertical uses left thumbnails and Classic Horizontal uses bottom thumbnails. On phones, side thumbnails always move below in a horizontal strip. Listing hover image swap stays separate.', [
         'ZENX_TPL_IMG_STYLE', 'ZENX_TPL_IMG_THUMB_POSITION', 'ZENX_TPL_IMG_HOVER_SWAP']],
-    'product-page' => ['Product Page', 'Product information tabs (Description, Reviews, Product Resources, Specifications), Quick View, and calculators. The product page sale countdown shows in the buy box only when that product\'s own special price ends within the window below. Quick View adds a button to product cards opening a modal with gallery, price, stock, color options, the same optional quantity/coverage calculators, quantity, and Add to Cart; attribute products go to the full page to choose options. Tabs style: Bottom full-width tabs under the product (default), Accordion underneath the pricing/Add to Cart area, or Vertical tabs down the left side. Previous / Next product links: Top only, Bottom only, or Both (default). Optional calculators: quantity/coverage modes for products sold by area, box, or coverage. Auto follows each category calculator mode; the legacy Flooring-only mode shows area calculators only; None turns every calculator off. Optional Roomvo visualizer loads only for configured eligible product categories. The help message under Add to Cart is editable in Tools > Define Pages Editor as define_zenx_product_help.php; use {phone} for the linked Header phone, or leave it blank to hide it.', [
-        'ZENX_TPL_PRODUCT_TABS_STYLE', 'ZENX_TPL_PREV_NEXT_POSITION', 'ZENX_TPL_QUICKVIEW', 'ZENX_TPL_SHORT_DESCRIPTION', 'ZENX_TPL_PRODUCT_COUNTDOWN_ENABLED', 'ZENX_TPL_PRODUCT_COUNTDOWN_HEADING', 'ZENX_TPL_PRODUCT_COUNTDOWN_WINDOW_DAYS', 'ZENX_TPL_LABEL_COLOR_OPTIONS', 'ZENX_TPL_LABEL_CALCULATOR', 'ZENX_TPL_LABEL_SHIPS_FROM_VENDOR', 'ZENX_TPL_ROOMVO_ENABLED', 'ZENX_TPL_ROOMVO_POSITION', 'ZENX_TPL_ROOMVO_LOCALE', 'ZENX_TPL_CALCULATOR_MODE', 'ZENX_TPL_CALCULATOR_WASTE', 'ZENX_TPL_COVERAGE_OVERAGE']],
-    'cart-checkout' => ['Cart & Checkout', 'Pop-up cart behavior. One-Page Checkout has its own settings page.', [
-        'ZENX_TPL_POPUP_CART']],
-    'banner' => ['Banner', 'The announcement banner across the top of the store, plus the second top utility banner underneath it: welcome messages on the left (one per line, optionally rotating like live) and Resources / Customer Services dropdowns on the right. Resources links come from EZ-Pages marked for the header (Tools > EZ-Pages), so Our Services, Roomvo Visualizer, FAQ, Cabinet Assembly Videos, and similar pages appear automatically; Customer Services links are Shipping & Returns, Privacy, Conditions, Contact Us, Order Status, and Returns. Extra links for either dropdown can be added below as Label | URL, one per line. Phone, hours, and account links can also be shown in the utility banner.', [
+    'product-page' => ['Product Page', 'Product information tabs (Description, Reviews, Product Resources, Specifications), Quick View, and calculators. The product page sale countdown shows in the buy box only when that product\'s own special price ends within the window below. Quick View adds a button to product cards opening a modal with gallery, price, stock, color options, the same optional quantity/coverage calculators, quantity, and Add to Cart; attribute products go to the full page to choose options. The three stock badge labels (in stock, ships from vendor, special order) are editable below and are used on product cards, the product page, availability filters, Quick View, and search suggestions; blank keeps the default wording. Tabs style: Bottom full-width tabs under the product (default), Accordion underneath the pricing/Add to Cart area, or Vertical tabs down the left side. Previous / Next product links: Top only, Bottom only, or Both (default). Optional calculators: quantity/coverage modes for products sold by area, box, or coverage. Auto follows each category calculator mode; the legacy Flooring-only mode shows area calculators only; None turns every calculator off. Optional Roomvo visualizer loads only for configured eligible product categories. The help message under Add to Cart is editable in Tools > Define Pages Editor as define_zenx_product_help.php; use {phone} for the linked call-us phone, or leave it blank to hide it.', [
+        'ZENX_TPL_PRODUCT_TABS_STYLE', 'ZENX_TPL_PREV_NEXT_POSITION', 'ZENX_TPL_QUICKVIEW', 'ZENX_TPL_SHORT_DESCRIPTION', 'ZENX_TPL_PRODUCT_COUNTDOWN_ENABLED', 'ZENX_TPL_PRODUCT_COUNTDOWN_HEADING', 'ZENX_TPL_PRODUCT_COUNTDOWN_WINDOW_DAYS', 'ZENX_TPL_LABEL_COLOR_OPTIONS', 'ZENX_TPL_LABEL_CALCULATOR', 'ZENX_TPL_LABEL_IN_STOCK', 'ZENX_TPL_LABEL_SHIPS_FROM_VENDOR', 'ZENX_TPL_LABEL_SPECIAL_ORDER', 'ZENX_TPL_ROOMVO_ENABLED', 'ZENX_TPL_ROOMVO_POSITION', 'ZENX_TPL_ROOMVO_LOCALE', 'ZENX_TPL_CALCULATOR_MODE', 'ZENX_TPL_CALCULATOR_WASTE', 'ZENX_TPL_COVERAGE_OVERAGE']],
+    'cart-checkout' => ['Cart & Checkout', 'Pop-up cart behavior, plus the shipping estimator note ("Shipping look too high?") shown under the estimator: turn it off, or replace its wording. Custom wording is plain text (HTML shows as text, not markup); {phone} inserts the linked call-us number and {contact} a linked "contact us". Blank wording uses the default note. One-Page Checkout has its own settings page.', [
+        'ZENX_TPL_POPUP_CART', 'ZENX_TPL_FREE_SHIPPING_THRESHOLD', 'ZENX_TPL_SHIPPING_NOTE_ENABLED', 'ZENX_TPL_SHIPPING_NOTE_TEXT']],
+    'banner' => ['Banner', 'The announcement banner across the top of the store, plus the second top utility banner underneath it: welcome messages on the left (one per line, optionally rotating) and Resources / Customer Services dropdowns on the right. Resources links come from EZ-Pages marked for the header (Tools > EZ-Pages), so Our Services, Roomvo Visualizer, FAQ, Cabinet Assembly Videos, and similar pages appear automatically; Customer Services links are Shipping & Returns, Privacy, Conditions, Contact Us, Order Status, and Returns. Extra links for either dropdown can be added below as Label | URL, one per line. Phone, hours, and account links can also be shown in the utility banner.', [
         'ZENX_TPL_BANNER_ENABLED', 'ZENX_TPL_BANNER_TEXT',
         'ZENX_TPL_UTILITY_ENABLED', 'ZENX_TPL_UTILITY_POSITION', 'ZENX_TPL_UTILITY_MESSAGES',
         'ZENX_TPL_UTILITY_ROTATE', 'ZENX_TPL_UTILITY_RESOURCES_ENABLED', 'ZENX_TPL_UTILITY_RESOURCES_LABEL',
@@ -68,29 +69,33 @@ $tabs = [
         'ZENX_TPL_CAROUSEL_ARROWS', 'ZENX_TPL_CAROUSEL_DOTS',
         'ZENX_TPL_CAROUSEL_PAUSE_HOVER',
 ]],
-    'brands' => ['Brands', 'Brands page sections use the Featured checkbox on each manufacturer (Catalog > Manufacturers). Featured Manufacturers show first, then Other Brands. The homepage logo scroller sits at the bottom of the homepage; logos link to each brand page, arrows scroll manually, and auto-scroll pauses on hover, touch, or keyboard focus.', [
+    'brands' => ['Brands', 'Brands page sections use the Featured checkbox on each manufacturer (Catalog > Manufacturers). Featured Manufacturers show first, then Other Brands. The manufacturer website link uses the URL saved on each manufacturer (Catalog > Manufacturers > Edit) and opens through the store redirect, so clicks are counted like the stock manufacturer sidebox; brands with no URL saved simply show no link. Hide manufacturer IDs takes a comma list (for example 116,89) and hides those brands from the Brands page and the homepage scroller. The homepage logo scroller sits at the bottom of the homepage; logos link to each brand page, arrows scroll manually, and auto-scroll pauses on hover, touch, or keyboard focus.', [
         'ZENX_TPL_BRANDS_FEATURED_SECTION', 'ZENX_TPL_BRANDS_OTHER_SECTION', 'ZENX_TPL_BRANDS_COUNTS',
+        'ZENX_TPL_BRANDS_URL', 'ZENX_TPL_BRANDS_URL_LABEL', 'ZENX_TPL_BRANDS_LOGOS',
+        'ZENX_TPL_BRANDS_NAMES', 'ZENX_TPL_BRANDS_TOTAL', 'ZENX_TPL_BRANDS_SEARCH',
+        'ZENX_TPL_BRANDS_EMPTY', 'ZENX_TPL_BRANDS_COLUMNS', 'ZENX_TPL_BRANDS_SORT',
+        'ZENX_TPL_BRANDS_FEATURED_HEADING', 'ZENX_TPL_BRANDS_OTHER_HEADING', 'ZENX_TPL_BRANDS_HIDDEN',
         'ZENX_TPL_HOME_BRANDS_ENABLED', 'ZENX_TPL_HOME_BRANDS_SOURCE', 'ZENX_TPL_HOME_BRANDS_AUTOSCROLL',
         'ZENX_TPL_HOME_BRANDS_SPEED', 'ZENX_TPL_HOME_BRANDS_LIMIT']],
-    'google-analytics' => ['Google Analytics', 'Google Analytics 4 (GA4) for the storefront. Nothing loads until this is turned on AND a Measurement ID is saved, so staging sends no data by default. Get the ID in Google Analytics under Admin > Data collection and modification > Data streams > your web stream > Measurement ID (it looks like G-XXXXXXXXXX). The ID is masked after saving: leave the field blank to keep it, or type a new one to replace it. Page views are sent automatically; the toggles below control the ecommerce events. Purchase fires once on checkout success for a just-completed order (refreshing that page does not re-send it).', [
+    'google-analytics' => ['Google Analytics', 'Google Analytics 4 (GA4) for the storefront. Nothing loads until this is turned on AND a Measurement ID is saved, so a test store sends no data by default. Get the ID in Google Analytics under Admin > Data collection and modification > Data streams > your web stream > Measurement ID (it looks like G-XXXXXXXXXX). The ID is masked after saving: leave the field blank to keep it, or type a new one to replace it. Page views are sent automatically; the toggles below control the ecommerce events. Purchase fires once on checkout success for a just-completed order (refreshing that page does not re-send it).', [
         'ZENX_TPL_GA4_ENABLED', 'ZENX_TPL_GA4_MEASUREMENT_ID',
         'ZENX_TPL_GA4_EVENT_VIEW_ITEM', 'ZENX_TPL_GA4_EVENT_ADD_TO_CART',
         'ZENX_TPL_GA4_EVENT_BEGIN_CHECKOUT', 'ZENX_TPL_GA4_EVENT_PURCHASE',
         'ZENX_TPL_GA4_EVENT_SEARCH']],
-    'catalog-downloads' => ['Catalog Downloads', 'Customer-facing catalog PDFs on their own Download Our Catalog page, linked only from the top Resources dropdown (no footer link). The homepage section is off by default and can be turned on below. Pick the main categories to offer; each category PDF includes subcategories, pictures, model numbers, and prices as of the generated date. Large categories split into parts (products per part below) so no single file is huge. PDFs generate on first download and are then cached; Refresh Catalog PDFs clears the cache, updates the prices-as-of date to today, and rebuilds the category counts. Recommended schedule: refresh weekly (for example Sundays after the sitemap rebuild) and after any large price change; at cutover, add that weekly refresh to cron.', [
+    'catalog-downloads' => ['Catalog Downloads', 'Customer-facing catalog PDFs on their own Download Our Catalog page, linked only from the top Resources dropdown (no footer link). The homepage section is off by default and can be turned on below. Pick the main categories to offer; each category PDF includes subcategories, pictures, model numbers, and prices as of the generated date. Large categories split into parts (products per part below) so no single file is huge. PDFs generate on first download and are then cached; Refresh Catalog PDFs clears the cache, updates the prices-as-of date to today, and rebuilds the category counts. Refresh weekly and after any large price change.', [
         'ZENX_TPL_CATALOG_DOWNLOADS_ENABLED', 'ZENX_TPL_CATALOG_HOMEPAGE_ENABLED',
         'ZENX_TPL_CATALOG_HEADING', 'ZENX_TPL_CATALOG_TEXT',
         'ZENX_TPL_CATALOG_CATEGORIES', 'ZENX_TPL_CATALOG_CHUNK_SIZE',
         'ZENX_TPL_CATALOG_SHOW_PICTURES', 'ZENX_TPL_CATALOG_SHOW_PRICES', 'ZENX_TPL_CATALOG_SHOW_MODEL',
         'ZENX_TPL_CATALOG_GENERATED']],
-    'homepage-polish' => ['Homepage Polish', 'Back-to-top button (bottom-right, above any chat button), homepage Recently Viewed (products the shopper opened, remembered 30 days in a cookie, with a Clear button), cookie notice (remembered 180 days after Got it), sale countdown, and category showcase tiles linking to real categories (heading and tiles are configurable for any business). The countdown only appears when something is really ending: an active special or coupon expiring within the window below, or a manual end date you set here — long-running offers like WELCOME5 never trigger it. Clear the manual end to go back to automatic.', [
+    'homepage-polish' => ['Homepage Polish', 'Back-to-top button (bottom-right, above any chat button), homepage Recently Viewed (products the shopper opened, remembered 30 days in a cookie, with a Clear button), cookie notice (remembered 180 days after Got it), sale countdown, and category showcase tiles linking to real categories (heading and tiles are configurable for any business). The countdown only appears when something is really ending: an active special or coupon expiring within the window below, or a manual end date you set here — long-running offers never trigger it. Clear the manual end to go back to automatic.', [
         'ZENX_TPL_BACK_TO_TOP_ENABLED', 'ZENX_TPL_BACK_TO_TOP_THRESHOLD',
         'ZENX_TPL_RECENTLY_VIEWED_ENABLED', 'ZENX_TPL_RECENTLY_VIEWED_LIMIT',
         'ZENX_TPL_COOKIE_NOTICE_ENABLED', 'ZENX_TPL_COOKIE_NOTICE_TEXT',
         'ZENX_TPL_COUNTDOWN_ENABLED', 'ZENX_TPL_COUNTDOWN_HEADING',
         'ZENX_TPL_COUNTDOWN_WINDOW_DAYS', 'ZENX_TPL_COUNTDOWN_MANUAL_END',
         'ZENX_TPL_SHOP_ROOM_ENABLED', 'ZENX_TPL_SHOP_ROOM_HEADING']],
-    'newsletter' => ['Newsletter', 'Footer newsletter signup form and the homepage newsletter pop-up. Both use the same newsletter signup list and WELCOME5 code. The pop-up shows once on the homepage after the delay below, or sooner on exit intent when enabled; closing it is remembered for the number of days below, and subscribers are not shown it again.', [
+    'newsletter' => ['Newsletter', 'Footer newsletter signup form and the homepage newsletter pop-up. Both use the same newsletter signup list. The pop-up shows once on the homepage after the delay below, or sooner on exit intent when enabled; closing it is remembered for the number of days below, and subscribers are not shown it again.', [
         'ZENX_TPL_NEWSLETTER_ENABLED', 'ZENX_TPL_NEWSLETTER_POPUP_ENABLED',
         'ZENX_TPL_NEWSLETTER_POPUP_DELAY', 'ZENX_TPL_NEWSLETTER_POPUP_EXIT_INTENT',
         'ZENX_TPL_NEWSLETTER_POPUP_HEADLINE', 'ZENX_TPL_NEWSLETTER_POPUP_TEXT',
@@ -103,6 +108,7 @@ $tabs = [
         'ZENX_TPL_RECAPTCHA_CREATE_ACCOUNT', 'ZENX_TPL_RECAPTCHA_CONTACT']],
 ];
 $requestedTab = $_POST['active_tab'] ?? $_GET['tab'] ?? 'general';
+if (!is_string($requestedTab)) $requestedTab = 'general';
 $activeTab = isset($tabs[$requestedTab]) ? $requestedTab : 'general';
 
 function zenx_admin_e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
@@ -140,7 +146,7 @@ function zenx_style_preview($kind, $value) {
  * values normalize back to plain text and stay stable across saves.
  */
 function zenx_admin_decode_entities($s) {
-    $s = (string)$s;
+    $s = is_scalar($s) ? (string)$s : '';
     for ($pass = 0; $pass < 10; $pass++) {
         $decoded = html_entity_decode($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         if ($decoded === $s) break;
@@ -191,7 +197,7 @@ function zenx_logo_handle_upload($field = 'zenx_logo_upload', $prefix = 'zenx-lo
     $mime = '';
     if (function_exists('finfo_open')) {
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        if ($finfo) { $mime = (string)finfo_file($finfo, $f['tmp_name']); finfo_close($finfo); }
+        if ($finfo) { $mime = (string)finfo_file($finfo, $f['tmp_name']); }
     }
     if ($ext === 'svg') {
         $svg = (string)@file_get_contents($f['tmp_name']);
@@ -271,7 +277,7 @@ function zenx_favicon_handle_upload() {
     $mime = '';
     if (function_exists('finfo_open')) {
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        if ($finfo) { $mime = (string)finfo_file($finfo, $f['tmp_name']); finfo_close($finfo); }
+        if ($finfo) { $mime = (string)finfo_file($finfo, $f['tmp_name']); }
     }
     if ($ext === 'ico') {
         if (!zenx_favicon_ico_sizes($f['tmp_name'])
@@ -371,11 +377,11 @@ function zenx_home_hero_uploaded_images(array $slides): array {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!isset($_POST['securityToken']) || !hash_equals((string)($_SESSION['securityToken'] ?? ''), (string)$_POST['securityToken'])) {
+    if (!isset($_POST['securityToken']) || !is_string($_POST['securityToken']) || !hash_equals((string)($_SESSION['securityToken'] ?? ''), (string)$_POST['securityToken'])) {
         $messageStack->add_session('Security token mismatch — settings were not saved. Please try again.', 'error');
         zen_redirect(zen_href_link(FILENAME_ZENX_TEMPLATE_SETTINGS, 'tab=' . $activeTab));
     }
-    $action = $_POST['action'] ?? 'save';
+    $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : 'save';
     $errors = [];
     $values = [];
     $oldLogoFile = zenx_logo_current_file();
@@ -470,6 +476,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'ZENX_TPL_LOGO_HEIGHT' => [0, 400], 'ZENX_TPL_FONT_SIZE_BASE' => [12, 22],
                     'ZENX_TPL_CALCULATOR_WASTE' => [0, 50], 'ZENX_TPL_COVERAGE_OVERAGE' => [0, 25],
                     'ZENX_TPL_MEGA_MENU_COLUMNS' => [2, 5],
+                    'ZENX_TPL_BRANDS_COLUMNS' => [2, 6],
                     'ZENX_TPL_HOME_BRANDS_SPEED' => [5, 120],
                     'ZENX_TPL_HOME_BRANDS_LIMIT' => [4, 200],
                     'ZENX_TPL_GREVIEWS_MIN_RATING' => [1, 5],
@@ -546,6 +553,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'brandssource':
                 $values[$key] = in_array($raw, ['featured', 'all'], true) ? $raw : 'featured';
                 break;
+            case 'brandssort':
+                $values[$key] = in_array($raw, ['featured', 'name', 'products'], true) ? $raw : 'featured';
+                break;
             case 'badgeposition':
                 $values[$key] = in_array($raw, ['bottom-left', 'bottom-right'], true) ? $raw : 'bottom-left';
                 break;
@@ -602,7 +612,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 for ($slideIndex = 0; $slideIndex < 8; $slideIndex++) {
                     $row = is_array($postedSlides[$slideIndex] ?? null) ? $postedSlides[$slideIndex] : [];
                     $image = isset($homeSlideUploads[$slideIndex]) ? $homeSlideUploads[$slideIndex]
-                        : (!empty($row['remove_image']) ? '' : trim((string)($row['image'] ?? '')));
+                        : (!empty($row['remove_image']) ? '' : trim(zenx_admin_decode_entities($row['image'] ?? '')));
                     if (!preg_match('/^(?:category:\d+|zenx-home-slide-[A-Za-z0-9_-]+\.(?:png|jpe?g|svg|webp))$/i', $image)) {
                         $image = '';
                     }
@@ -651,7 +661,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $picked = array_values(array_intersect($allowed, $picked));
                 if (!$picked) {
-                    $errors[] = 'Pick at least one catalog download category.';
+                    // A store that never picked any can still save its other settings.
+                    if (trim((string)zenx_current($key, $default)) !== '') {
+                        $errors[] = 'Pick at least one catalog download category.';
+                    }
                     $values[$key] = zenx_current($key, $default);
                 } else {
                     $values[$key] = implode(',', $picked);
@@ -760,6 +773,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $values[$key] = $clean;
                 break;
+            case 'phone':
+                // Blank = fall back (call-us: Store phone, then the My
+                // Store telephone). Invalid input keeps the saved value.
+                $cleanPhone = zenx_tpl_clean_phone(zenx_admin_decode_entities($raw));
+                if ($cleanPhone === null) {
+                    $errors[] = $title . ' must be a phone number using digits and + ( ) - . spaces only (7-15 digits, no letters or extension), or blank. The saved value was kept.';
+                    $values[$key] = zenx_current($key, $default);
+                } else {
+                    $values[$key] = $cleanPhone;
+                }
+                break;
+            case 'money':
+                if (!is_numeric($raw) || (float)$raw < 0 || (float)$raw > 1000000) {
+                    $errors[] = $title . ' must be a number from 0 to 1000000. The saved value was kept.';
+                    $values[$key] = zenx_current($key, $default);
+                } else {
+                    $values[$key] = (string)round((float)$raw, 2);
+                }
+                break;
             default: // text
                 $values[$key] = substr(strip_tags(zenx_admin_decode_entities($raw)), 0, 500);
         }
@@ -790,7 +822,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($secret === '') {
             $messageStack->add_session('reCAPTCHA test: no secret key saved yet — paste your site key and secret key, save, then test.', 'warning');
         } else {
-            $testToken = $_POST['g-recaptcha-response'] ?? '';
+            $testToken = is_string($_POST['g-recaptcha-response'] ?? null) ? $_POST['g-recaptcha-response'] : '';
             if ($testToken === '') {
                 $messageStack->add_session('reCAPTCHA test: tick the "I\'m not a robot" box in the Google reCAPTCHA section below, then click Test again. (Google will not validate a secret key without a real widget token.) Settings were saved.', 'warning');
                 $testToken = null;
@@ -800,7 +832,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 CURLOPT_POSTFIELDS => http_build_query(['secret' => $secret, 'response' => $testToken])]);
             $resp = $ch ? curl_exec($ch) : false;
             $http = $ch ? curl_getinfo($ch, CURLINFO_RESPONSE_CODE) : 0;
-            if ($ch) curl_close($ch);
             $data = json_decode((string)$resp, true);
             $codes = $data['error-codes'] ?? [];
             if ($testToken === null) {
@@ -909,7 +940,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 .zenx-panel-desc{color:#555;margin:-4px 0 20px}
 .zenx-row{display:grid;grid-template-columns:300px minmax(0,1fr);gap:12px;align-items:center;margin:0 0 14px}
 .zenx-row label{font-weight:600}
-.zenx-row input[type=text],.zenx-row input[type=password],.zenx-row select,.zenx-row textarea{width:100%;padding:7px;box-sizing:border-box}
+.zenx-row input[type=text],.zenx-row input[type=password],.zenx-row input[type=tel],.zenx-row select,.zenx-row textarea{width:100%;padding:7px;box-sizing:border-box}
+.zenx-row input[type=tel]{background:#fff;color:#17365d;border:1px solid #8a97a5;border-radius:4px}
+.zenx-row input[type=tel]::placeholder{color:#5a6b7a;opacity:1}
+.zenx-phone-note{display:block;margin:6px 0 0;color:#444}
 .zenx-row textarea{min-height:76px;resize:vertical}
 .zenx-row input[type=color]{width:64px;height:36px;padding:2px}
 .zenx-color-controls{display:flex;gap:10px;align-items:center}
@@ -1212,13 +1246,13 @@ Changes save to the database and show on the storefront right away. Secret keys 
     <p class="zenx-note">No reviews are invented: the homepage shows only real Google reviews from the cache
     (<code>cache/zenx_google_reviews.json</code>), and hides the section when the cache is empty.
     Paste a Google Places API key above to refresh that cache daily; the key is masked and never shown again.
-    Keep the checkout opt-in <strong>off</strong> on staging — when on, Google can email real customers a survey.</p>
+    Keep the checkout opt-in <strong>off</strong> on a test store — when on, Google can email real customers a survey.</p>
     <?php } ?>
     <?php if ($slug === 'cart-checkout') { ?>
     <p class="zenx-note">Checkout page behavior is managed separately under Configuration &gt; One-Page Checkout Settings.</p>
     <?php } ?>
     <?php foreach ($keys as $key) { [$title, $default, $type] = $defs[$key]; $cur = zenx_current($key, $default);
-        if (in_array($type, ['text', 'textarea', 'mapurl'], true)) $cur = zenx_admin_decode_entities($cur); ?>
+        if (in_array($type, ['text', 'textarea', 'mapurl', 'phone'], true)) $cur = zenx_admin_decode_entities($cur); ?>
     <?php if ($type === 'layout') { $cur = $cur === 'boxed' ? 'boxed' : 'wide'; ?>
     <details class="zenx-layout-card" id="zenxLayoutCard">
       <summary>Site layout <span class="zenx-layout-current" id="zenxLayoutCurrent"><?php echo $cur === 'boxed' ? 'Boxed — centered, 1200px max' : 'Wide — full width (default)'; ?></span></summary>
@@ -1448,21 +1482,27 @@ Changes save to the database and show on the storefront right away. Secret keys 
           <option value="featured" <?php echo $cur !== 'all' ? 'selected' : ''; ?>>Featured manufacturers only (default)</option>
           <option value="all" <?php echo $cur === 'all' ? 'selected' : ''; ?>>All brands with products, featured first</option>
         </select>
+      <?php } elseif ($type === 'brandssort') { ?>
+        <select id="<?php echo $key; ?>" name="<?php echo $key; ?>">
+          <option value="featured" <?php echo $cur !== 'name' && $cur !== 'products' ? 'selected' : ''; ?>>Featured first, then A-Z (default)</option>
+          <option value="name" <?php echo $cur === 'name' ? 'selected' : ''; ?>>A-Z within each section</option>
+          <option value="products" <?php echo $cur === 'products' ? 'selected' : ''; ?>>Most products first within each section</option>
+        </select>
       <?php } elseif ($type === 'badgeposition') { ?>
         <select id="<?php echo $key; ?>" name="<?php echo $key; ?>">
-          <option value="bottom-left" <?php echo $cur !== 'bottom-right' ? 'selected' : ''; ?>>Bottom left (like live)</option>
+          <option value="bottom-left" <?php echo $cur !== 'bottom-right' ? 'selected' : ''; ?>>Bottom left</option>
           <option value="bottom-right" <?php echo $cur === 'bottom-right' ? 'selected' : ''; ?>>Bottom right</option>
         </select>
       <?php } elseif ($type === 'roomvoposition') { ?>
         <select id="<?php echo $key; ?>" name="<?php echo $key; ?>">
-          <option value="middle-left" <?php echo $cur !== 'middle-right' && $cur !== 'bottom-left' && $cur !== 'bottom-right' ? 'selected' : ''; ?>>Middle left (like live, default)</option>
+          <option value="middle-left" <?php echo $cur !== 'middle-right' && $cur !== 'bottom-left' && $cur !== 'bottom-right' ? 'selected' : ''; ?>>Middle left (default)</option>
           <option value="middle-right" <?php echo $cur === 'middle-right' ? 'selected' : ''; ?>>Middle right</option>
           <option value="bottom-left" <?php echo $cur === 'bottom-left' ? 'selected' : ''; ?>>Bottom left</option>
           <option value="bottom-right" <?php echo $cur === 'bottom-right' ? 'selected' : ''; ?>>Bottom right</option>
         </select>
       <?php } elseif ($type === 'utilityposition') { ?>
         <select id="<?php echo $key; ?>" name="<?php echo $key; ?>">
-          <option value="below-banner" <?php echo $cur !== 'above-banner' && $cur !== 'below-nav' ? 'selected' : ''; ?>>Below top banner, above header (default, like live)</option>
+          <option value="below-banner" <?php echo $cur !== 'above-banner' && $cur !== 'below-nav' ? 'selected' : ''; ?>>Below top banner, above header (default)</option>
           <option value="above-banner" <?php echo $cur === 'above-banner' ? 'selected' : ''; ?>>Above top banner</option>
           <option value="below-nav" <?php echo $cur === 'below-nav' ? 'selected' : ''; ?>>Below main category menu</option>
         </select>
@@ -1558,7 +1598,7 @@ Changes save to the database and show on the storefront right away. Secret keys 
             <div class="zenx-row"><label>Text</label>
               <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][text]" value="<?php echo zenx_admin_e($ov['text'] ?? ''); ?>"></div>
             <div class="zenx-row"><label>Link</label>
-              <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][link]" value="<?php echo zenx_admin_e($ov['link'] ?? ''); ?>" placeholder="/flooring or https://..."></div>
+              <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][link]" value="<?php echo zenx_admin_e($ov['link'] ?? ''); ?>" placeholder="/page or https://..."></div>
             <div class="zenx-row"><label>Image</label>
               <span>
               <?php if (!empty($ov['image']) && is_file(zenx_logo_dir() . basename($ov['image']))) { ?>
@@ -1631,9 +1671,18 @@ Changes save to the database and show on the storefront right away. Secret keys 
       <?php } elseif ($type === 'textarea') { ?>
         <span>
           <textarea id="<?php echo $key; ?>" name="<?php echo $key; ?>" maxlength="1000"><?php echo zenx_admin_e($cur); ?></textarea>
+          <?php if ($key === 'ZENX_TPL_SHIPPING_NOTE_TEXT') { ?><span class="zenx-note">Plain text only &mdash; HTML typed here shows as text, not markup. Use {phone} for the linked call-us number and {contact} for a linked &ldquo;contact us&rdquo;. Blank uses the default wording. With no phone number set anywhere, the {phone} part is removed cleanly.</span><?php } ?>
           <?php if ($key === 'ZENX_TPL_UTILITY_MESSAGES') { ?><span class="zenx-note">One welcome message per line. The first line shows first; turn rotation on to cycle through them every few seconds. Blank hides the welcome text.</span><?php } ?>
           <?php if ($key === 'ZENX_TPL_SEARCH_PLACEHOLDER_PHRASES') { ?><span class="zenx-note">One phrase per line, typed out in the header search box like the live site. It pauses while a shopper is focused on or typing in the search box. With rotation off, or only one phrase, that phrase stays as the placeholder. Blank uses the default phrases.</span><?php } ?>
           <?php if ($key === 'ZENX_TPL_UTILITY_RESOURCES_LINKS' || $key === 'ZENX_TPL_UTILITY_CUSTOMER_LINKS') { ?><span class="zenx-note">Optional extra links, one per line as Label | URL — for example: Installation Videos | /faq. Relative paths, #anchors, and https:// links are accepted.</span><?php } ?>
+        </span>
+      <?php } elseif ($type === 'phone') { ?>
+        <span>
+          <input type="tel" id="<?php echo $key; ?>" name="<?php echo $key; ?>" value="<?php echo zenx_admin_e($cur); ?>"
+            maxlength="32" autocomplete="tel" inputmode="tel"
+            placeholder="Leave blank to use the Store phone"
+            aria-describedby="<?php echo $key; ?>-note">
+          <span class="zenx-note zenx-phone-note" id="<?php echo $key; ?>-note">Optional. Shown in every &ldquo;call us&rdquo; section (product help, footer message, Call for Price, home page banner, pop-up cart, Quick View, catalog downloads, shipping estimator) when they should use a different number from the header, which keeps the Store phone. Leave blank to use the Store phone above; if that is blank too, the customer-service / store telephone from Configuration &gt; My Store is used. Digits and + ( ) - . spaces only, no letters or extension.</span>
         </span>
       <?php } elseif ($type === 'secret' || $type === 'ga4id') { ?>
         <input type="password" id="<?php echo $key; ?>" name="<?php echo $key; ?>" value="" autocomplete="new-password"

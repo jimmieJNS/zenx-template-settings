@@ -1,5 +1,6 @@
 <?php
 /** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
+if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
 /**
  * Universal instant search suggestions (encapsulated).
  * Endpoint: ajax.php?act=zenxSearchSuggestions&method=suggest (POST, securityToken)
@@ -64,7 +65,7 @@ class zcZenxSearchSuggestions extends base
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             return ['ok' => false, 'error' => 'method', 'products' => [], 'categories' => [], 'brands' => []];
         }
-        $token = (string)($_POST['securityToken'] ?? '');
+        $token = is_string($_POST['securityToken'] ?? null) ? $_POST['securityToken'] : '';
         $sessionToken = (string)($_SESSION['securityToken'] ?? '');
         if ($token === '' || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
             return ['ok' => false, 'error' => 'token', 'products' => [], 'categories' => [], 'brands' => []];
@@ -72,7 +73,7 @@ class zcZenxSearchSuggestions extends base
 
         $minChars = max(1, min(10, (int)$this->setting('ZENX_TPL_SEARCH_SUGGESTIONS_MIN_CHARS', '2')));
         $maxResults = max(1, min(20, (int)$this->setting('ZENX_TPL_SEARCH_SUGGESTIONS_MAX_RESULTS', '8')));
-        $query = trim((string)preg_replace('/\s+/u', ' ', (string)($_POST['keyword'] ?? '')));
+        $query = trim((string)preg_replace('/\s+/u', ' ', is_string($_POST['keyword'] ?? null) ? $_POST['keyword'] : ''));
         if (mb_strlen($query) < $minChars) {
             return ['ok' => true, 'query' => $query, 'products' => [], 'categories' => [], 'brands' => []];
         }
@@ -107,7 +108,7 @@ class zcZenxSearchSuggestions extends base
         $r = $db->Execute(
             "SELECT p.products_id, p.products_image, p.products_price, p.product_is_call, p.product_is_free,
                     " . $this->optCol('map_enabled', 'map_enabled', '0') . ", " . $this->optCol('map_price', 'map_price', '0') . ", p.master_categories_id, p.products_model,
-                    p.products_quantity, " . $this->optCol('Shipping', 'Shipping', "''") . ",
+                    p.products_quantity, " . $this->optCol('Shipping', 'Shipping', "''") . ", " . $this->optCol('ships_from_vendor', 'ships_from_vendor', '0') . ",
                     pd.products_name, m.manufacturers_name, s.specials_new_products_price,
                     ($scoreSql) AS relevance
              FROM " . TABLE_PRODUCTS . " p
@@ -139,7 +140,10 @@ class zcZenxSearchSuggestions extends base
                 $priceText = function_exists('zenx_map_message_text') ? zenx_map_message_text($row)
                     : "Priced so low, we're not able to advertise it. Add to cart for price.";
             } elseif ($isCfp) {
-                $phone = trim($this->setting('ZENX_TPL_HEADER_PHONE', ''));
+                $phone = trim($this->setting('ZENX_TPL_CALL_US_PHONE', ''))
+                    ?: trim($this->setting('ZENX_TPL_HEADER_PHONE', ''))
+                    ?: (defined('STORE_TELEPHONE_CUSTSERVICE') ? trim((string)STORE_TELEPHONE_CUSTSERVICE) : '')
+                    ?: (defined('STORE_TELEPHONE') ? trim((string)STORE_TELEPHONE) : '');
                 $priceText = 'Call for Price' . ($phone !== '' ? ' — ' . $phone : '');
             } else {
                 $unit = function_exists('zenx_unit_label') ? zenx_unit_label((int)$row['master_categories_id']) : '';
@@ -148,10 +152,12 @@ class zcZenxSearchSuggestions extends base
             }
             $stockText = function_exists('zenx_stock_badge')
                 ? trim(strip_tags(zenx_stock_badge($row)))
-                : ((float)($row['products_quantity'] ?? 0) > 0 ? 'In Stock' : 'DropShips');
+                : ((float)($row['products_quantity'] ?? 0) > 0
+                    ? (trim($this->setting('ZENX_TPL_LABEL_IN_STOCK', 'In Stock')) ?: 'In Stock')
+                    : (trim($this->setting('ZENX_TPL_LABEL_SHIPS_FROM_VENDOR', 'Ships from Vendor')) ?: 'Ships from Vendor'));
             $products[] = [
                 'stock' => $stockText,
-                'stock_class' => $stockText === 'In Stock' ? 'in' : 'out',
+                'stock_class' => $stockText === (trim($this->setting('ZENX_TPL_LABEL_IN_STOCK', 'In Stock')) ?: 'In Stock') ? 'in' : 'out',
                 'id' => $pid,
                 'name' => (string)$row['products_name'],
                 'brand' => (string)($row['manufacturers_name'] ?? ''),

@@ -1,5 +1,6 @@
 <?php
 /** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
+if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
 /** Default homepage hero slides (used until slides are saved in admin). */
 function zenx_tpl_home_hero_default_slides(): array {
     return [
@@ -144,7 +145,10 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_MEGA_BANNER_LINK' => ['Mega menu banner link', '', 'text'],
         'ZENX_TPL_MEGA_BANNER_IMAGE' => ['Mega menu banner image', '', 'bannerfile'],
         'ZENX_TPL_MEGA_BANNER_OVERRIDES' => ['Mega menu banner per-category overrides', '', 'megabanneroverrides'],
+        'ZENX_TPL_FREE_SHIPPING_THRESHOLD' => ['Free shipping amount for the pop-up cart progress bar (0 = hide the bar)', zenx_tpl_free_shipping_default(), 'money'],
         'ZENX_TPL_POPUP_CART' => ['Pop-up cart (Ajax add to cart)', '1', 'toggle'],
+        'ZENX_TPL_SHIPPING_NOTE_ENABLED' => ['Shipping estimator note ("Shipping look too high?")', '1', 'toggle'],
+        'ZENX_TPL_SHIPPING_NOTE_TEXT' => ['Shipping estimator note wording (blank = default)', '', 'textarea'],
         'ZENX_TPL_CALCULATOR_MODE' => ['Product calculators', 'auto', 'calculator'],
         'ZENX_TPL_CALCULATOR_WASTE' => ['Optional quantity calculator default waste %', '0', 'int'],
         'ZENX_TPL_COVERAGE_OVERAGE' => ['Optional coverage calculator default overage %', '10', 'int'],
@@ -184,6 +188,7 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_UTILITY_TEXT' => ['Second top banner text', '#ffffff', 'color'],
         'ZENX_TPL_HEADER_PHONE_ENABLED' => ['Show header phone', '1', 'toggle'],
         'ZENX_TPL_HEADER_PHONE' => ['Store phone', '', 'text'],
+        'ZENX_TPL_CALL_US_PHONE' => ['Call-us phone (optional)', '', 'phone'],
         'ZENX_TPL_HEADER_HOURS_ENABLED' => ['Show header hours', '1', 'toggle'],
         'ZENX_TPL_HEADER_HOURS' => ['Store hours', '', 'text'],
         'ZENX_TPL_HEADER_ADDRESS_ENABLED' => ['Show header address', '1', 'toggle'],
@@ -193,7 +198,7 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_NEWSLETTER_POPUP_DELAY' => ['Newsletter pop-up delay (seconds)', '8', 'int'],
         'ZENX_TPL_NEWSLETTER_POPUP_EXIT_INTENT' => ['Newsletter pop-up: also show on exit intent', '1', 'toggle'],
         'ZENX_TPL_NEWSLETTER_POPUP_HEADLINE' => ['Newsletter pop-up headline', 'Join our list and get 5% off', 'text'],
-        'ZENX_TPL_NEWSLETTER_POPUP_TEXT' => ['Newsletter pop-up text', 'Get specials and new products by email. New subscribers get 5% off with code WELCOME5.', 'textarea'],
+        'ZENX_TPL_NEWSLETTER_POPUP_TEXT' => ['Newsletter pop-up text', 'Get specials and new products by email.', 'textarea'],
         'ZENX_TPL_NEWSLETTER_POPUP_BUTTON' => ['Newsletter pop-up button text', 'Get My 5% Off', 'text'],
         'ZENX_TPL_NEWSLETTER_POPUP_CLOSE_DAYS' => ['Newsletter pop-up: remember a close for (days)', '30', 'int'],
         'ZENX_TPL_RECAPTCHA_ENABLED' => ['Google reCAPTCHA enabled', '0', 'toggle'],
@@ -219,6 +224,18 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_BRANDS_FEATURED_SECTION' => ['Brands page: Featured Manufacturers section', '1', 'toggle'],
         'ZENX_TPL_BRANDS_OTHER_SECTION' => ['Brands page: Other Brands section', '1', 'toggle'],
         'ZENX_TPL_BRANDS_COUNTS' => ['Brands page: show product counts', '1', 'toggle'],
+        'ZENX_TPL_BRANDS_URL' => ['Brands page: show manufacturer website link', '1', 'toggle'],
+        'ZENX_TPL_BRANDS_URL_LABEL' => ['Brands page: manufacturer website link label (blank = Manufacturer website)', 'Manufacturer website', 'text'],
+        'ZENX_TPL_BRANDS_LOGOS' => ['Brands page: show brand logos', '1', 'toggle'],
+        'ZENX_TPL_BRANDS_NAMES' => ['Brands page: show brand names', '1', 'toggle'],
+        'ZENX_TPL_BRANDS_TOTAL' => ['Brands page: show total / featured count line', '1', 'toggle'],
+        'ZENX_TPL_BRANDS_SEARCH' => ['Brands page: show find-a-brand filter box', '1', 'toggle'],
+        'ZENX_TPL_BRANDS_EMPTY' => ['Brands page: show brands with no products', '0', 'toggle'],
+        'ZENX_TPL_BRANDS_COLUMNS' => ['Brands page: columns on desktop (2-6)', '4', 'int'],
+        'ZENX_TPL_BRANDS_SORT' => ['Brands page: sort order', 'featured', 'brandssort'],
+        'ZENX_TPL_BRANDS_FEATURED_HEADING' => ['Brands page: Featured section heading (blank = Featured Manufacturers)', 'Featured Manufacturers', 'text'],
+        'ZENX_TPL_BRANDS_OTHER_HEADING' => ['Brands page: Other section heading (blank = Other Brands)', 'Other Brands', 'text'],
+        'ZENX_TPL_BRANDS_HIDDEN' => ['Brands: hide manufacturer IDs (comma list, also hides from homepage scroller)', '', 'text'],
         'ZENX_TPL_HOME_BRANDS_ENABLED' => ['Homepage brand logo scroller', '1', 'toggle'],
         'ZENX_TPL_HOME_BRANDS_SOURCE' => ['Homepage scroller brands', 'featured', 'brandssource'],
         'ZENX_TPL_HOME_BRANDS_AUTOSCROLL' => ['Homepage scroller auto-scroll', '1', 'toggle'],
@@ -268,7 +285,9 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_CAROUSEL_PAUSE_HOVER' => ['Homepage carousels: pause on hover / focus / touch', '1', 'toggle'],
         'ZENX_TPL_LABEL_COLOR_OPTIONS' => ['Color options label', 'Color Options', 'text'],
         'ZENX_TPL_LABEL_CALCULATOR' => ['Optional calculator label', 'Quantity Calculator', 'text'],
-        'ZENX_TPL_LABEL_SHIPS_FROM_VENDOR' => ['Ships-from-vendor label', 'Ships from Vendor', 'text'],
+        'ZENX_TPL_LABEL_IN_STOCK' => ['In-stock badge label', 'In Stock', 'text'],
+        'ZENX_TPL_LABEL_SHIPS_FROM_VENDOR' => ['Ships-from-vendor badge label', 'Ships from Vendor', 'text'],
+        'ZENX_TPL_LABEL_SPECIAL_ORDER' => ['Special-order badge label', 'Special Order', 'text'],
         'ZENX_TPL_LABEL_VISIT_HEADING' => ['Visit heading', 'Visit Us', 'text'],
         'ZENX_TPL_HEADER_TEXT_PHONE' => ['Text-message phone (optional)', '', 'text'],
         'ZENX_TPL_SERVICE_AREA_TEXT' => ['Footer service-area text (optional)', '', 'textarea'],
@@ -328,6 +347,32 @@ function zenx_tpl_font_choices(): array {
         'Oswald' => 'Oswald', 'Playfair Display' => 'Playfair Display',
         'Source Sans 3' => 'Source Sans 3', 'Work Sans' => 'Work Sans'];
 }
+/**
+ * Clean a merchant-entered phone number for display + tel: links.
+ * Returns '' for blank (meaning: fall back), the cleaned number, or
+ * null when the value is not a usable phone number. Letters (including
+ * vanity numbers and extensions) are rejected because the template
+ * builds the tel: link from the digits alone, so an extension would
+ * silently corrupt the dialled number. No number is hard-coded.
+ */
+function zenx_tpl_clean_phone(string $input): ?string {
+    $phone = trim(preg_replace('/\s+/u', ' ', strip_tags($input)) ?? '');
+    if ($phone === '') return '';
+    if (strlen($phone) > 32) return null;
+    // Optional leading +, then digits with space / - / . / ( ) grouping.
+    if (!preg_match('/^\+?[0-9(][0-9 .()\-]*[0-9)]$/', $phone)) return null;
+    $depth = 0;
+    foreach (str_split($phone) as $char) {
+        if ($char === '(') $depth++;
+        if ($char === ')' && --$depth < 0) return null;
+    }
+    if ($depth !== 0 || strpos($phone, '()') !== false) return null;
+    $digits = preg_replace('/\D+/', '', $phone) ?? '';
+    $count = strlen($digits);
+    if ($count < 7 || $count > 15) return null; // E.164 maximum is 15
+    return $phone;
+}
+
 /** Validate a Google Maps embed URL; extract src from pasted iframe. Returns clean URL or ''. */
 function zenx_tpl_clean_map_url(string $input): string {
     $input = trim($input);
@@ -347,4 +392,12 @@ function zenx_tpl_clean_map_url(string $input): string {
     $url = 'https://' . $host . $path;
     if (!empty($p['query'])) $url .= '?' . $p['query'];
     return $url;
+}
+
+/** Stores with the Advanced Shipper custom-field table keep the 100 the
+ *  template has used; every other store starts with the bar hidden. */
+function zenx_tpl_free_shipping_default(): string {
+    global $db;
+    if (empty($db)) return '0';
+    return $db->Execute("SHOW TABLES LIKE 'advshipper_method_custom_product_field_values'")->RecordCount() > 0 ? '100' : '0';
 }

@@ -10,13 +10,18 @@ template.
 1. Install the zenX template first and select it in
    Admin > Tools > Template Selection.
 2. Copy `ZenxTemplateSettings` into `zc_plugins/` so the plugin lives
-   at `zc_plugins/ZenxTemplateSettings/v1.0.3/`.
+   at `zc_plugins/ZenxTemplateSettings/v1.0.11/`.
 3. Admin > Modules > Plugin Manager > install **zenX Template Settings**.
 4. Admin > Tools > zenX Template Settings (tabbed; Save Settings saves
    every tab together): branding (logo/favicon), fonts, colors,
    labels, header/footer/homepage layouts, mega menu, feature
    toggles, breadcrumb styles (Styles tab, with live preview), optional calculators/visualizer, reCAPTCHA, contact map,
-   instant search suggestions, Quick View and the Ajax pop-up cart.
+   Header & Menu > Call-us phone (optional; blank uses the Store
+   phone, then the My Store telephone), Cart & Checkout > Shipping
+   estimator note on/off and wording (plain text; `{phone}` and
+   `{contact}` placeholders; blank wording = default),
+   the free shipping amount shown in the pop-up cart (Cart & Checkout;
+   0 hides the bar), instant search suggestions, Quick View and the Ajax pop-up cart.
    Logo/favicon/banner uploads go to the active template's `images/`
    folder. Footer/product-help text blocks are Define Pages
    (`define_zenx_footer_message.php`, `define_zenx_product_help.php`)
