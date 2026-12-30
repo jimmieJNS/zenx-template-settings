@@ -105,11 +105,19 @@ class zcZenxCart extends base
     {
         global $db;
         $eligibleValues = [];
+        // zenX Shipping owns the tag-to-method map now (method_ref 1 =
+        // FREE Shipping). Stores still on Advanced Shipper fall back to
+        // its method 1 custom-field values. With neither table there is
+        // no product rule: every line counts.
+        $zenxTable = DB_PREFIX . 'zenx_shipping_tag_methods';
+        $hasZenx = $db->Execute("SHOW TABLES LIKE '" . str_replace('_', '\\_', $zenxTable) . "'")->RecordCount() > 0;
         $rulesTable = DB_PREFIX . 'advshipper_method_custom_product_field_values';
-        // Without Advanced Shipper there is no product rule: every line counts.
-        $hasRules = $db->Execute("SHOW TABLES LIKE '" . str_replace('_', '\\_', $rulesTable) . "'")->RecordCount() > 0;
+        $hasRules = $hasZenx
+            || $db->Execute("SHOW TABLES LIKE '" . str_replace('_', '\\_', $rulesTable) . "'")->RecordCount() > 0;
         if ($hasRules) {
-            $r = $db->Execute("SELECT field_value FROM " . $rulesTable . " WHERE method = 1");
+            $r = $hasZenx
+                ? $db->Execute("SELECT tag AS field_value FROM " . $zenxTable . " WHERE method_ref = 1")
+                : $db->Execute("SELECT field_value FROM " . $rulesTable . " WHERE method = 1");
             while (!$r->EOF) {
                 // Case-insensitive like Advanced Shipper (D-Cut vs D-CUT).
                 $eligibleValues[strtolower(trim((string)$r->fields['field_value']))] = true;

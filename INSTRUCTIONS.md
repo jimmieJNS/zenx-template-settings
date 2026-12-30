@@ -10,7 +10,7 @@ template.
 1. Install the zenX template first and select it in
    Admin > Tools > Template Selection.
 2. Copy `ZenxTemplateSettings` into `zc_plugins/` so the plugin lives
-   at `zc_plugins/ZenxTemplateSettings/v1.0.13/`.
+   at `zc_plugins/ZenxTemplateSettings/v1.0.14/`.
 3. Admin > Modules > Plugin Manager > install **zenX Template Settings**.
 4. Admin > Tools > zenX Template Settings (tabbed; Save Settings saves
    every tab together): branding (logo/favicon), fonts, colors,

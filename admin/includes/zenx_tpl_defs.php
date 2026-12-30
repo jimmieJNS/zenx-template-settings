@@ -418,5 +418,8 @@ function zenx_tpl_clean_map_url(string $input): string {
 function zenx_tpl_free_shipping_default(): string {
     global $db;
     if (empty($db)) return '0';
-    return $db->Execute("SHOW TABLES LIKE 'advshipper_method_custom_product_field_values'")->RecordCount() > 0 ? '100' : '0';
+    foreach (['zenx_shipping_tag_methods', 'advshipper_method_custom_product_field_values'] as $table) {
+        if ($db->Execute("SHOW TABLES LIKE '" . str_replace('_', '\\_', $table) . "'")->RecordCount() > 0) return '100';
+    }
+    return '0';
 }
