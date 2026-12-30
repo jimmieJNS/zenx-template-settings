@@ -147,7 +147,8 @@ class zcZenxCart extends base
                     && (!$hasRules || isset($eligibleValues[strtolower(trim((string)($row['Shipping'] ?? '')))]));
                 // Stores without the custom Shipping column go by quantity alone.
                 $hasShippingColumn = strpos($this->optCol('Shipping', 'Shipping', "''"), 'p.') === 0;
-                $inStock = (!$hasShippingColumn || strcasecmp(trim((string)($row['Shipping'] ?? '')), (defined('ZENX_TPL_STOCK_VALUE') ? trim((string)ZENX_TPL_STOCK_VALUE) : '') ?: 'Stock') === 0)
+                $stockValue = defined('ZENX_TPL_STOCK_VALUE') ? trim((string)ZENX_TPL_STOCK_VALUE) : 'Stock';
+                $inStock = (!$hasShippingColumn || $stockValue === '' || strcasecmp(trim((string)($row['Shipping'] ?? '')), $stockValue) === 0)
                     && (float)($row['products_quantity'] ?? 0) > 0;
                 $out[(int)$row['products_id']] = [
                     'free_eligible' => $eligible,
@@ -636,7 +637,7 @@ class zcZenxCart extends base
             "WHERE c.coupon_active = 'Y' AND c.coupon_start_date <= NOW() AND c.coupon_expire_date >= NOW() AND c.coupon_type != 'G' " .
             "ORDER BY c.coupon_code"
         );
-        $welcome = strtoupper(trim(defined('ZENX_TPL_WELCOME_COUPON_CODE') ? (string)ZENX_TPL_WELCOME_COUPON_CODE : 'WELCOME5'));
+        $welcome = strtoupper(trim(defined('ZENX_TPL_WELCOME_COUPON_CODE') ? (string)ZENX_TPL_WELCOME_COUPON_CODE : ''));
         while (!$q->EOF) {
             // zenX ZenxWelcomeCoupon: don't advertise the welcome code to shoppers
             // who can't use it (not a new newsletter subscriber). The
@@ -661,7 +662,7 @@ class zcZenxCart extends base
     }
 
     /**
-     * zenX ZenxWelcomeCoupon: may this shopper use WELCOME5? Asks the
+     * zenX ZenxWelcomeCoupon: may this shopper use the welcome coupon? Asks the
      * ot_coupon module (the rule lives there, in
      * ot_coupon::zenxIsWelcome5Eligible()). Cached per request. Fail-open
      * (true) if the module can't be loaded — an ineligible apply is

@@ -149,26 +149,38 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_POPUP_CART' => ['Pop-up cart (Ajax add to cart)', '1', 'toggle'],
         'ZENX_TPL_CART_COUPON_CODES' => ['Coupon codes the pop-up cart may list, separated by commas (blank = list none; customers can still type a code)', '', 'text'],
         'ZENX_TPL_NO_FREE_SHIP_CATEGORIES' => ['Category IDs that never show the product-page free shipping message, separated by commas (includes their subcategories)', '', 'text'],
-        'ZENX_TPL_FLOORING_CATEGORY' => ['Name of your flooring category (blank = none)', 'Flooring', 'text'],
-        'ZENX_TPL_ROOMVO_CATEGORIES' => ['Category names that can show the room visualizer', 'Flooring, Carpet, Carpet Tile, Vinyl Plank, Laminate, Hardwood, Sheet Vinyl, VCT, Rubber, Turf', 'text'],
-        'ZENX_TPL_CARPET_WORDS' => ['Category name words that mean carpet (per sq ft, carpet calculator)', 'carpet', 'text'],
-        'ZENX_TPL_SHEET_WORDS' => ['Category name words that mean sheet flooring (per sq ft, sheet calculator)', 'sheet vinyl, sheet flooring', 'text'],
-        'ZENX_TPL_PLANK_WORDS' => ['Other category name words priced per sq ft', 'plank, laminate, hardwood, vinyl tile, lvt, lvp', 'text'],
-        'ZENX_TPL_PER_ROLL_WORDS' => ['Category name words that are never priced per sq ft', 'underlayment, pad', 'text'],
-        'ZENX_TPL_ACCESSORY_CATEGORY_WORDS' => ['Category name words for accessories (no color swatches or calculator)', 'molding, underlayment, adhesive, moisture, pad, trim, coping', 'text'],
-        'ZENX_TPL_ACCESSORY_PRODUCT_WORDS' => ['Product name words for accessories (no color swatches or calculator)', 'end cap, reducer, t-molding, quarter round, stair nose, threshold, adhesive, moisture barrier, underlayment, carpet pad, cushion', 'text'],
+        'ZENX_TPL_FLOORING_CATEGORY' => ['Name of your main area-priced category (blank = none)', '', 'text'],
+        'ZENX_TPL_ROOMVO_CATEGORIES' => ['Category names that can show the optional visualizer (comma separated, blank = none)', '', 'text'],
+        'ZENX_TPL_CARPET_WORDS' => ['Category name words for area calculator mode 1 (priced per sq ft)', '', 'text'],
+        'ZENX_TPL_SHEET_WORDS' => ['Category name words for area calculator mode 6 (priced per sq ft)', '', 'text'],
+        'ZENX_TPL_PLANK_WORDS' => ['Other category name words priced per sq ft', '', 'text'],
+        'ZENX_TPL_PER_ROLL_WORDS' => ['Category name words that are never priced per sq ft', '', 'text'],
+        'ZENX_TPL_ACCESSORY_CATEGORY_WORDS' => ['Category name words for accessories (no color swatches or calculator)', '', 'text'],
+        'ZENX_TPL_ACCESSORY_PRODUCT_WORDS' => ['Product name words for accessories (no color swatches or calculator)', '', 'text'],
         'ZENX_TPL_PARTS_CATEGORY' => ['Category name that gets its own extra main menu link (blank = none)', 'Replacement Parts', 'text'],
         'ZENX_TPL_PARTS_LABEL' => ['Label for that extra menu link', 'Parts', 'text'],
         'ZENX_TPL_CONTACT_EZPAGE' => ['EZ-Page number that also counts as your contact page, for the map (0 = none)', '0', 'int'],
-        'ZENX_TPL_WELCOME_COUPON_CODE' => ['Welcome coupon code, listed only to shoppers who may use it (needs zenX Welcome Coupon)', 'WELCOME5', 'text'],
+        'ZENX_TPL_WELCOME_COUPON_CODE' => ['Welcome coupon code, listed only to shoppers who may use it (needs zenX Welcome Coupon; blank = none)', '', 'text'],
         'ZENX_TPL_STOCK_VALUE' => ['Only if your products have a "Shipping" field: the word in it that means the item is on your own shelf', 'Stock', 'text'],
         'ZENX_TPL_DROPSHIP_VALUES' => ['Only if your products have a "Shipping" field: words in it for items your supplier ships, which never show the free shipping message', 'DropShips, DropShip, Drop Ships, Drop Ship', 'text'],
         'ZENX_TPL_LABEL_IN_STORE' => ['Product page wording for an item on your own shelf', 'In Store — Ships from our store', 'text'],
+        'ZENX_TPL_SWATCH_EXCLUDE_CATEGORY_IDS' => ['Category IDs (trees) that never show color swatches, separated by commas (blank = none)', '', 'text'],
+        'ZENX_TPL_PER_SQFT_CATEGORY_IDS' => ['Category IDs (trees) priced per sq ft, separated by commas (blank = none)', '', 'text'],
+        'ZENX_TPL_AREA_MODE1_CATEGORY_IDS' => ['Category IDs (trees) for area calculator mode 1, separated by commas (blank = none)', '', 'text'],
+        'ZENX_TPL_AREA_MODE6_CATEGORY_IDS' => ['Category IDs (trees) for area calculator mode 6, separated by commas (blank = none)', '', 'text'],
+        'ZENX_TPL_VISUALIZER_CATEGORY_IDS' => ['Category IDs (trees) that can show the optional visualizer, separated by commas (blank = none)', '', 'text'],
+        'ZENX_TPL_SEARCH_PRICE_RANGES' => ['Search price filter ranges, separated by commas (for example 0-25,25-100,100-500,500+)', '0-25,25-100,100-500,500+', 'text'],
+        'ZENX_TPL_FREE_SHIPPING_BANNER_TEXT' => ['Pop-up cart free shipping banner heading ({amount} = the free shipping amount)', 'FREE shipping on eligible orders over {amount}', 'text'],
+        'ZENX_TPL_FREE_SHIPPING_BANNER_NOTE' => ['Pop-up cart free shipping banner note ({amount} = the free shipping amount; blank = no note)', 'FREE shipping applies to eligible items on orders over {amount}. Items that do not count toward the threshold have their shipping calculated at checkout.', 'textarea'],
         'ZENX_TPL_SHIPPING_NOTE_ENABLED' => ['Shipping estimator note ("Shipping look too high?")', '1', 'toggle'],
         'ZENX_TPL_SHIPPING_NOTE_TEXT' => ['Shipping estimator note wording (blank = default)', '', 'textarea'],
         'ZENX_TPL_CALCULATOR_MODE' => ['Product calculators', 'auto', 'calculator'],
         'ZENX_TPL_CALCULATOR_WASTE' => ['Optional quantity calculator default waste %', '0', 'int'],
-        'ZENX_TPL_COVERAGE_OVERAGE' => ['Optional coverage calculator default overage %', '10', 'int'],
+        'ZENX_TPL_COVERAGE_OVERAGE' => ['Optional coverage calculator default overage %', '0', 'int'],
+        'ZENX_TPL_UNDERLAYMENT_ROLL_SQFT' => ['Optional calculator: coverage per roll (sq ft) for the roll estimate', '100', 'int'],
+        'ZENX_TPL_CALC_TILE_LENGTH' => ['Optional calculator: starting item length (in)', '12', 'text'],
+        'ZENX_TPL_CALC_TILE_WIDTH' => ['Optional calculator: starting item width (in)', '12', 'text'],
+        'ZENX_TPL_CALC_TILE_THICKNESS' => ['Optional calculator: starting item thickness (in)', '0.375', 'text'],
         'ZENX_TPL_PRODUCT_TABS_STYLE' => ['Product information tabs style', 'bottom', 'producttabs'],
         'ZENX_TPL_PREV_NEXT_POSITION' => ['Previous / Next product links position', 'both', 'prevnextposition'],
         'ZENX_TPL_QUICKVIEW' => ['Product Quick View', '1', 'toggle'],
@@ -176,7 +188,7 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_PRODUCT_COUNTDOWN_ENABLED' => ['Product page sale countdown in buy box', '1', 'toggle'],
         'ZENX_TPL_PRODUCT_COUNTDOWN_HEADING' => ['Product page sale countdown heading', 'Sale ends soon', 'text'],
         'ZENX_TPL_PRODUCT_COUNTDOWN_WINDOW_DAYS' => ['Product page sale countdown: show when this product\'s special ends within (days)', '30', 'int'],
-        'ZENX_TPL_ROOMVO_ENABLED' => ['Optional Roomvo visualizer module', '0', 'toggle'],
+        'ZENX_TPL_ROOMVO_ENABLED' => ['Optional visualizer module', '0', 'toggle'],
         'ZENX_TPL_ROOMVO_POSITION' => ['Optional visualizer button position', 'middle-left', 'roomvoposition'],
         'ZENX_TPL_ROOMVO_LOCALE' => ['Optional visualizer locale', 'en-us', 'text'],
         'ZENX_TPL_BANNER_ENABLED' => ['Top banner enabled', '1', 'toggle'],
@@ -279,14 +291,17 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_BACK_TO_TOP_THRESHOLD' => ['Back-to-top: show after scrolling (px)', '600', 'int'],
         'ZENX_TPL_RECENTLY_VIEWED_ENABLED' => ['Homepage Recently Viewed section', '1', 'toggle'],
         'ZENX_TPL_RECENTLY_VIEWED_LIMIT' => ['Recently Viewed maximum products', '8', 'int'],
+        'ZENX_TPL_RECENTLY_VIEWED_DAYS' => ['Recently Viewed: remember viewed products for (days)', '30', 'int'],
         'ZENX_TPL_COOKIE_NOTICE_ENABLED' => ['Cookie notice', '1', 'toggle'],
         'ZENX_TPL_COOKIE_NOTICE_TEXT' => ['Cookie notice text', 'We use cookies to keep your cart, remember products you viewed, and improve the store.', 'textarea'],
+        'ZENX_TPL_COOKIE_NOTICE_DAYS' => ['Cookie notice: remember dismissal for (days)', '180', 'int'],
         'ZENX_TPL_COUNTDOWN_ENABLED' => ['Homepage sale countdown', '1', 'toggle'],
         'ZENX_TPL_COUNTDOWN_HEADING' => ['Sale countdown heading', 'Sale ends soon', 'text'],
         'ZENX_TPL_COUNTDOWN_WINDOW_DAYS' => ['Sale countdown: show when a special/coupon ends within (days)', '30', 'int'],
         'ZENX_TPL_COUNTDOWN_MANUAL_END' => ['Sale countdown manual end (YYYY-MM-DD HH:MM, blank = automatic)', '', 'text'],
         'ZENX_TPL_SHOP_ROOM_ENABLED' => ['Homepage category showcase section', '1', 'toggle'],
         'ZENX_TPL_SHOP_ROOM_HEADING' => ['Category showcase heading', 'Shop by Category', 'text'],
+        'ZENX_TPL_SHOP_ROOM_TILES' => ['Category showcase tiles, one per line as Label | Subtitle | Category ID (blank = your first top categories)', '', 'textarea'],
         'ZENX_TPL_HOME_FEATURED_LAYOUT' => ['Homepage Featured Products layout', 'grid', 'sectionlayout'],
         'ZENX_TPL_HOME_SPECIALS_LAYOUT' => ['Homepage Specials layout', 'grid', 'sectionlayout'],
         'ZENX_TPL_HOME_NEW_LAYOUT' => ['Homepage New Arrivals layout', 'grid', 'sectionlayout'],
@@ -340,7 +355,7 @@ function zenx_tpl_nav_items(): array {
             $result->MoveNext();
         }
         $ids = array_map(function ($item) { return (int)$item[1]; }, $items);
-        $partsName = defined('ZENX_TPL_PARTS_CATEGORY') ? trim((string)ZENX_TPL_PARTS_CATEGORY) : 'Replacement Parts';
+        $partsName = defined('ZENX_TPL_PARTS_CATEGORY') ? trim((string)ZENX_TPL_PARTS_CATEGORY) : '';
         if ($partsName !== '') {
             $result = $db->Execute("SELECT c.categories_id, c.categories_status, cd.categories_name
                 FROM " . TABLE_CATEGORIES . " c
@@ -413,13 +428,8 @@ function zenx_tpl_clean_map_url(string $input): string {
     return $url;
 }
 
-/** Stores with the Advanced Shipper custom-field table keep the 100 the
- *  template has used; every other store starts with the bar hidden. */
+/** Fresh installs start with the free shipping bar hidden (0);
+ *  the shop sets its own amount in Template Settings. */
 function zenx_tpl_free_shipping_default(): string {
-    global $db;
-    if (empty($db)) return '0';
-    foreach (['zenx_shipping_tag_methods', 'advshipper_method_custom_product_field_values'] as $table) {
-        if ($db->Execute("SHOW TABLES LIKE '" . str_replace('_', '\\_', $table) . "'")->RecordCount() > 0) return '100';
-    }
     return '0';
 }

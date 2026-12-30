@@ -193,19 +193,8 @@ class ScriptedInstaller extends ScriptedInstallBase
 
     protected function executeUpgrade($oldVersion = null)
     {
-        // Stores that already ran an earlier version keep the category and
-        // page numbers that used to be built in; new installs start empty.
-        foreach (['ZENX_TPL_NO_FREE_SHIP_CATEGORIES' => ['No free shipping message categories', '9'],
-                  'ZENX_TPL_CONTACT_EZPAGE' => ['Contact EZ-Page number', '17']] as $key => [$title, $value]) {
-            $this->zenxAddConfigurationKey($key, [
-                'configuration_title' => $title,
-                'configuration_value' => $value,
-                'configuration_description' => 'Managed on Tools > zenX Template Settings.',
-                'configuration_group_id' => 900,
-                'sort_order' => 900,
-            ]);
-        }
-        // Idempotent full install (see executeInstall).
+        // Idempotent full install (see executeInstall). Existing values
+        // are kept; new settings start at their general defaults.
         $this->executeInstall();
         parent::executeUpgrade($oldVersion);
     }

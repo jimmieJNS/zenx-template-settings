@@ -1,4 +1,4 @@
-# zenX Template Settings v1.0.14
+# zenX Template Settings v1.0.15
 
 Admin settings for the zenX commerce template: branding (logo/favicon),
 fonts, colors, labels, header/footer/homepage layouts, mega menu,
@@ -36,6 +36,7 @@ them by hand if you no longer want them.
 
 ## Changelog
 
+- **v1.0.15** — Hardcoded-audit settings conversion with general defaults and defaults beside fields (see manifest changelog). Use with zenX Template v1.0.31.
 - **v1.0.14** — Free-shipping eligibility reads the zenX Shipping tag map (method 1) when zenX Shipping is installed, with Advanced Shipper method 1 as fallback. Use with zenX Template v1.0.30.
 
 - **v1.0.13** — New **Store Rules** tab: flooring category, sold-by-square-foot
