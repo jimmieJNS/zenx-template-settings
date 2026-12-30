@@ -150,6 +150,9 @@ class ScriptedInstaller extends ScriptedInstallBase
             ]);
         }
 
+        // Left behind by the reset option in earlier versions.
+        $db->Execute("DELETE FROM " . TABLE_CONFIGURATION . " WHERE configuration_key = 'ZENX_TPL_GREVIEWS_PLACES_API_KEY'");
+
         // Editable text blocks live in Define Pages, not Template Settings.
         $db->Execute("DELETE FROM " . TABLE_CONFIGURATION
             . " WHERE configuration_key IN ('ZENX_TPL_PRODUCT_HELP_MESSAGE', 'JNS_TPL_PRODUCT_HELP_MESSAGE')");
@@ -190,6 +193,18 @@ class ScriptedInstaller extends ScriptedInstallBase
 
     protected function executeUpgrade($oldVersion = null)
     {
+        // Stores that already ran an earlier version keep the category and
+        // page numbers that used to be built in; new installs start empty.
+        foreach (['ZENX_TPL_NO_FREE_SHIP_CATEGORIES' => ['No free shipping message categories', '9'],
+                  'ZENX_TPL_CONTACT_EZPAGE' => ['Contact EZ-Page number', '17']] as $key => [$title, $value]) {
+            $this->zenxAddConfigurationKey($key, [
+                'configuration_title' => $title,
+                'configuration_value' => $value,
+                'configuration_description' => 'Managed on Tools > zenX Template Settings.',
+                'configuration_group_id' => 900,
+                'sort_order' => 900,
+            ]);
+        }
         // Idempotent full install (see executeInstall).
         $this->executeInstall();
         parent::executeUpgrade($oldVersion);
@@ -200,7 +215,7 @@ class ScriptedInstaller extends ScriptedInstallBase
         require_once dirname(__DIR__) . '/admin/includes/zenx_tpl_defs.php';
         zen_deregister_admin_pages(['configZenxTemplateSettings', 'toolsZenxTemplateSettings']);
         $zenxKeys = array_keys(zenx_tpl_setting_defs());
-        $this->zenxDeleteConfigurationKeys(array_merge($zenxKeys,
+        $this->zenxDeleteConfigurationKeys(array_merge($zenxKeys, ['ZENX_TPL_GREVIEWS_PLACES_API_KEY'],
             array_map(static fn($k) => 'JNS_' . substr((string)$k, 5), $zenxKeys)));
         // Remove the hidden configuration group too, unless something else still uses it.
         global $db;

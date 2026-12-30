@@ -48,7 +48,10 @@ $tabs = [
     'product-page' => ['Product Page', 'Product information tabs (Description, Reviews, Product Resources, Specifications), Quick View, and calculators. The product page sale countdown shows in the buy box only when that product\'s own special price ends within the window below. Quick View adds a button to product cards opening a modal with gallery, price, stock, color options, the same optional quantity/coverage calculators, quantity, and Add to Cart; attribute products go to the full page to choose options. The three stock badge labels (in stock, ships from vendor, special order) are editable below and are used on product cards, the product page, availability filters, Quick View, and search suggestions; blank keeps the default wording. Tabs style: Bottom full-width tabs under the product (default), Accordion underneath the pricing/Add to Cart area, or Vertical tabs down the left side. Previous / Next product links: Top only, Bottom only, or Both (default). Optional calculators: quantity/coverage modes for products sold by area, box, or coverage. Auto follows each category calculator mode; the legacy Flooring-only mode shows area calculators only; None turns every calculator off. Optional Roomvo visualizer loads only for configured eligible product categories. The help message under Add to Cart is editable in Tools > Define Pages Editor as define_zenx_product_help.php; use {phone} for the linked call-us phone, or leave it blank to hide it.', [
         'ZENX_TPL_PRODUCT_TABS_STYLE', 'ZENX_TPL_PREV_NEXT_POSITION', 'ZENX_TPL_QUICKVIEW', 'ZENX_TPL_SHORT_DESCRIPTION', 'ZENX_TPL_PRODUCT_COUNTDOWN_ENABLED', 'ZENX_TPL_PRODUCT_COUNTDOWN_HEADING', 'ZENX_TPL_PRODUCT_COUNTDOWN_WINDOW_DAYS', 'ZENX_TPL_LABEL_COLOR_OPTIONS', 'ZENX_TPL_LABEL_CALCULATOR', 'ZENX_TPL_LABEL_IN_STOCK', 'ZENX_TPL_LABEL_SHIPS_FROM_VENDOR', 'ZENX_TPL_LABEL_SPECIAL_ORDER', 'ZENX_TPL_ROOMVO_ENABLED', 'ZENX_TPL_ROOMVO_POSITION', 'ZENX_TPL_ROOMVO_LOCALE', 'ZENX_TPL_CALCULATOR_MODE', 'ZENX_TPL_CALCULATOR_WASTE', 'ZENX_TPL_COVERAGE_OVERAGE']],
     'cart-checkout' => ['Cart & Checkout', 'Pop-up cart behavior, plus the shipping estimator note ("Shipping look too high?") shown under the estimator: turn it off, or replace its wording. Custom wording is plain text (HTML shows as text, not markup); {phone} inserts the linked call-us number and {contact} a linked "contact us". Blank wording uses the default note. One-Page Checkout has its own settings page.', [
-        'ZENX_TPL_POPUP_CART', 'ZENX_TPL_FREE_SHIPPING_THRESHOLD', 'ZENX_TPL_SHIPPING_NOTE_ENABLED', 'ZENX_TPL_SHIPPING_NOTE_TEXT']],
+        'ZENX_TPL_POPUP_CART', 'ZENX_TPL_CART_COUPON_CODES', 'ZENX_TPL_FREE_SHIPPING_THRESHOLD', 'ZENX_TPL_SHIPPING_NOTE_ENABLED', 'ZENX_TPL_SHIPPING_NOTE_TEXT']],
+    'store-rules' => ['Store Rules', 'Tells the template how your store is organized: which categories are flooring, which items sell by the square foot, which are accessories, and what your Shipping field says (most stores have no Shipping field and can leave those alone). The starting values suit a flooring store; change them to match your own category names. Separate several with commas.', [
+        'ZENX_TPL_NO_FREE_SHIP_CATEGORIES', 'ZENX_TPL_FLOORING_CATEGORY', 'ZENX_TPL_ROOMVO_CATEGORIES', 'ZENX_TPL_CARPET_WORDS', 'ZENX_TPL_SHEET_WORDS', 'ZENX_TPL_PLANK_WORDS', 'ZENX_TPL_PER_ROLL_WORDS', 'ZENX_TPL_ACCESSORY_CATEGORY_WORDS', 'ZENX_TPL_ACCESSORY_PRODUCT_WORDS', 'ZENX_TPL_PARTS_CATEGORY', 'ZENX_TPL_PARTS_LABEL', 'ZENX_TPL_CONTACT_EZPAGE', 'ZENX_TPL_WELCOME_COUPON_CODE',
+        'ZENX_TPL_STOCK_VALUE', 'ZENX_TPL_DROPSHIP_VALUES', 'ZENX_TPL_LABEL_IN_STORE']],
     'banner' => ['Banner', 'The announcement banner across the top of the store, plus the second top utility banner underneath it: welcome messages on the left (one per line, optionally rotating) and Resources / Customer Services dropdowns on the right. Resources links come from EZ-Pages marked for the header (Tools > EZ-Pages), so Our Services, Roomvo Visualizer, FAQ, Cabinet Assembly Videos, and similar pages appear automatically; Customer Services links are Shipping & Returns, Privacy, Conditions, Contact Us, Order Status, and Returns. Extra links for either dropdown can be added below as Label | URL, one per line. Phone, hours, and account links can also be shown in the utility banner.', [
         'ZENX_TPL_BANNER_ENABLED', 'ZENX_TPL_BANNER_TEXT',
         'ZENX_TPL_UTILITY_ENABLED', 'ZENX_TPL_UTILITY_POSITION', 'ZENX_TPL_UTILITY_MESSAGES',
@@ -111,6 +114,10 @@ $requestedTab = $_POST['active_tab'] ?? $_GET['tab'] ?? 'general';
 if (!is_string($requestedTab)) $requestedTab = 'general';
 $activeTab = isset($tabs[$requestedTab]) ? $requestedTab : 'general';
 
+/** Removes real tags only: strip_tags() also cuts text such as "<3 days". */
+function zenx_strip_tags($s) { return preg_replace('/<!--.*?-->|<\/?[A-Za-z][^<>]*>/s', '', (string)$s) ?? (string)$s; }
+/** JSON for a setting; keeps the saved value if the text cannot be encoded. */
+function zenx_json($data, $saved) { $json = json_encode($data); return $json === false ? $saved : $json; }
 function zenx_admin_e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 function zenx_current($key, $default) {
     if (defined($key)) return constant($key);
@@ -580,8 +587,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'testimonials':
                 $lines = [];
                 foreach (preg_split('/\r\n|\r|\n/', zenx_admin_decode_entities($raw)) as $line) {
-                    $line = trim(strip_tags($line));
-                    if ($line !== '') $lines[] = substr($line, 0, 600);
+                    $line = trim(zenx_strip_tags($line));
+                    if ($line !== '') $lines[] = mb_substr($line, 0, 600);
                     if (count($lines) >= 24) break;
                 }
                 $values[$key] = implode("\n", $lines);
@@ -601,7 +608,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             }
                         }
                         unset($keptSlide);
-                        $values[$key] = json_encode($keptSlides);
+                        $values[$key] = zenx_json($keptSlides, zenx_current($key, $default));
                     } else {
                         $values[$key] = zenx_current($key, $default);
                     }
@@ -616,17 +623,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (!preg_match('/^(?:category:\d+|zenx-home-slide-[A-Za-z0-9_-]+\.(?:png|jpe?g|svg|webp))$/i', $image)) {
                         $image = '';
                     }
-                    $link = substr(trim(zenx_admin_decode_entities($row['link'] ?? '')), 0, 500);
+                    $link = mb_substr(trim(zenx_admin_decode_entities($row['link'] ?? '')), 0, 500);
                     if ($link !== '' && !preg_match('~^(?:https?://|/|\#|tel:|mailto:)~i', $link)) $link = '';
                     $entry = [
                         'enabled' => !empty($row['enabled']) ? 1 : 0,
                         'sort' => max(1, min(999, (int)($row['sort'] ?? (($slideIndex + 1) * 10)))),
-                        'headline' => substr(strip_tags(trim(zenx_admin_decode_entities($row['headline'] ?? ''))), 0, 160),
-                        'text' => substr(strip_tags(trim(zenx_admin_decode_entities($row['text'] ?? ''))), 0, 500),
-                        'button' => substr(strip_tags(trim(zenx_admin_decode_entities($row['button'] ?? ''))), 0, 60),
+                        'headline' => mb_substr(zenx_strip_tags(trim(zenx_admin_decode_entities($row['headline'] ?? ''))), 0, 160),
+                        'text' => mb_substr(zenx_strip_tags(trim(zenx_admin_decode_entities($row['text'] ?? ''))), 0, 500),
+                        'button' => mb_substr(zenx_strip_tags(trim(zenx_admin_decode_entities($row['button'] ?? ''))), 0, 60),
                         'link' => $link,
                         'image' => $image,
-                        'alt' => substr(strip_tags(trim(zenx_admin_decode_entities($row['alt'] ?? ''))), 0, 160),
+                        'alt' => mb_substr(zenx_strip_tags(trim(zenx_admin_decode_entities($row['alt'] ?? ''))), 0, 160),
                         '_index' => $slideIndex,
                     ];
                     if ($entry['headline'] !== '' || $entry['text'] !== '' || $entry['image'] !== ''
@@ -640,10 +647,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 foreach ($cleanSlides as &$cleanSlide) unset($cleanSlide['_index']);
                 unset($cleanSlide);
                 // Clearing every row restores the default slides.
-                $values[$key] = $cleanSlides ? json_encode($cleanSlides) : '';
+                $values[$key] = $cleanSlides ? zenx_json($cleanSlides, zenx_current($key, $default)) : '';
                 break;
             case 'textarea':
-                $values[$key] = substr(strip_tags(zenx_admin_decode_entities($raw)), 0, 1000);
+                $values[$key] = mb_substr(zenx_strip_tags(zenx_admin_decode_entities($raw)), 0, 1000);
                 break;
             case 'bannerfile':
                 $values[$key] = $newBannerFile !== null ? $newBannerFile
@@ -706,7 +713,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             }
                         }
                         unset($keptOverride);
-                        $values[$key] = $keptOverrides ? json_encode($keptOverrides) : '';
+                        $values[$key] = $keptOverrides ? zenx_json($keptOverrides, zenx_current($key, $default)) : '';
                     } else {
                         $values[$key] = zenx_current($key, $default);
                     }
@@ -726,11 +733,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $entry = ['position' => $pos,
                         'products' => $prodMode,
                         'products_count' => max(2, min(4, (int)($row['products_count'] ?? 3))),
-                        'products_title' => substr(strip_tags(trim(zenx_admin_decode_entities($row['products_title'] ?? ''))), 0, 100),
-                        'products_models' => substr(trim(zenx_admin_decode_entities($row['products_models'] ?? '')), 0, 500),
-                        'title' => substr(strip_tags(trim(zenx_admin_decode_entities($row['title'] ?? ''))), 0, 200),
-                        'text' => substr(strip_tags(trim(zenx_admin_decode_entities($row['text'] ?? ''))), 0, 500),
-                        'link' => substr(trim(zenx_admin_decode_entities($row['link'] ?? '')), 0, 500),
+                        'products_title' => mb_substr(zenx_strip_tags(trim(zenx_admin_decode_entities($row['products_title'] ?? ''))), 0, 100),
+                        'products_models' => mb_substr(trim(zenx_admin_decode_entities($row['products_models'] ?? '')), 0, 500),
+                        'title' => mb_substr(zenx_strip_tags(trim(zenx_admin_decode_entities($row['title'] ?? ''))), 0, 200),
+                        'text' => mb_substr(zenx_strip_tags(trim(zenx_admin_decode_entities($row['text'] ?? ''))), 0, 500),
+                        'link' => mb_substr(trim(zenx_admin_decode_entities($row['link'] ?? '')), 0, 500),
                         'image' => isset($bannerOverrideUploads[$id]) ? $bannerOverrideUploads[$id]
                             : (!empty($row['remove_image']) ? '' : (string)($existing[$id]['image'] ?? ''))];
                     if ($entry['link'] !== '' && !preg_match('~^(?:https?://|/|\#)~i', $entry['link'])) $entry['link'] = '';
@@ -742,7 +749,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $oldOvImage = (string)($existing[$id]['image'] ?? '');
                     if ($oldOvImage !== '' && $oldOvImage !== $entry['image']) zenx_logo_delete($oldOvImage);
                 }
-                $values[$key] = $clean ? json_encode($clean) : '';
+                $values[$key] = $clean ? zenx_json($clean, zenx_current($key, $default)) : '';
                 break;
             case 'font':
                 if (!isset($fonts[$raw])) { $errors[] = $title . ' is not an allowed font.'; $raw = 'system'; }
@@ -761,7 +768,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 break;
             case 'secret':
                 // Blank = keep existing; a typed value replaces it. Never echoed back.
-                $values[$key] = ($raw === '') ? zenx_current($key, '') : substr($raw, 0, 255);
+                $values[$key] = ($raw === '') ? zenx_current($key, '') : mb_substr($raw, 0, 255);
                 break;
             case 'mapurl':
                 $raw = zenx_admin_decode_entities($raw);
@@ -793,7 +800,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 break;
             default: // text
-                $values[$key] = substr(strip_tags(zenx_admin_decode_entities($raw)), 0, 500);
+                $values[$key] = mb_substr(zenx_strip_tags(zenx_admin_decode_entities($raw)), 0, 500);
         }
     }
     if (($values['ZENX_TPL_HOME_HERO_MODE'] ?? 'static') === 'slideshow') {
@@ -811,7 +818,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'reset' && !empty($_POST['clear_secrets'])) {
         $values['ZENX_TPL_RECAPTCHA_SECRET_KEY'] = '';
         $values['ZENX_TPL_MAPS_API_KEY'] = '';
-        $values['ZENX_TPL_GREVIEWS_PLACES_API_KEY'] = '';
         $values['ZENX_TPL_GA4_MEASUREMENT_ID'] = '';
     }
     // reCAPTCHA test button: verify keys pair against Google with a dummy token.

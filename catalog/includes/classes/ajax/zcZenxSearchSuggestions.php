@@ -1,6 +1,7 @@
 <?php
 /** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
 if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
+require_once __DIR__ . '/../ZenxTplShop.php';
 /**
  * Universal instant search suggestions (encapsulated).
  * Endpoint: ajax.php?act=zenxSearchSuggestions&method=suggest (POST, securityToken)
@@ -8,6 +9,8 @@ if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
  */
 class zcZenxSearchSuggestions extends base
 {
+    public const ALLOWED_METHODS = ['suggest'];
+
     private function optCol(string $column, string $alias, string $default): string
     {
         global $db;
@@ -53,7 +56,8 @@ class zcZenxSearchSuggestions extends base
 
     private function like(string $term): string
     {
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], zen_db_input($term));
+        // Wildcards first, zen_db_input() last: the other order undid the quote escaping.
+        return zen_db_input(str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term));
     }
 
     public function suggest(): array
@@ -75,6 +79,10 @@ class zcZenxSearchSuggestions extends base
         $maxResults = max(1, min(20, (int)$this->setting('ZENX_TPL_SEARCH_SUGGESTIONS_MAX_RESULTS', '8')));
         $query = trim((string)preg_replace('/\s+/u', ' ', is_string($_POST['keyword'] ?? null) ? $_POST['keyword'] : ''));
         if (mb_strlen($query) < $minChars) {
+            return ['ok' => true, 'query' => $query, 'products' => [], 'categories' => [], 'brands' => []];
+        }
+        $hidden = ZenxTplShop::pricesHidden();
+        if ($hidden && defined('CUSTOMERS_APPROVAL') && (string)CUSTOMERS_APPROVAL === '1') {
             return ['ok' => true, 'query' => $query, 'products' => [], 'categories' => [], 'brands' => []];
         }
         $this->loadHelpers();
@@ -128,15 +136,14 @@ class zcZenxSearchSuggestions extends base
         while (!$r->EOF) {
             $row = $r->fields;
             $pid = (int)$row['products_id'];
-            $price = (float)$row['products_price'];
-            $special = $row['specials_new_products_price'] !== null
-                && (float)$row['specials_new_products_price'] > 0
-                && (float)$row['specials_new_products_price'] < $price
-                ? (float)$row['specials_new_products_price'] : null;
-            $isCfp = function_exists('zenx_is_cfp') ? zenx_is_cfp($row)
-                : ((int)$row['product_is_call'] === 1 || ($price <= 0 && (int)$row['product_is_free'] !== 1));
+            $isCfp = function_exists('zenx_is_cfp') ? zenx_is_cfp($row) : ZenxTplShop::isCallForPrice($row);
+            [$price, $now] = ZenxTplShop::prices($pid, (int)$row['product_is_free'] === 1);
+            $special = $now < $price ? $now : null;
+            $taxRate = ZenxTplShop::taxRate($pid);
             $isMap = (int)($row['map_enabled'] ?? 0) === 1;
-            if ($isMap) {
+            if ($hidden) {
+                $priceText = '';
+            } elseif ($isMap) {
                 $priceText = function_exists('zenx_map_message_text') ? zenx_map_message_text($row)
                     : "Priced so low, we're not able to advertise it. Add to cart for price.";
             } elseif ($isCfp) {
@@ -147,8 +154,8 @@ class zcZenxSearchSuggestions extends base
                 $priceText = 'Call for Price' . ($phone !== '' ? ' — ' . $phone : '');
             } else {
                 $unit = function_exists('zenx_unit_label') ? zenx_unit_label((int)$row['master_categories_id']) : '';
-                $priceText = $currencies->format($special ?? $price) . $unit;
-                if ($special !== null) $priceText .= ' (was ' . $currencies->format($price) . ')';
+                $priceText = ZenxTplShop::money($now, $taxRate) . $unit;
+                if ($special !== null) $priceText .= ' (was ' . ZenxTplShop::money($price, $taxRate) . ')';
             }
             $stockText = function_exists('zenx_stock_badge')
                 ? trim(strip_tags(zenx_stock_badge($row)))

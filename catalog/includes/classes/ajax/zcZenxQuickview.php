@@ -1,6 +1,7 @@
 <?php
 /** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
 if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
+require_once __DIR__ . '/../ZenxTplShop.php';
 /**
  * zenX product Quick View (encapsulated).
  *
@@ -16,6 +17,8 @@ if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
  */
 class zcZenxQuickview extends base
 {
+    public const ALLOWED_METHODS = ['product'];
+
     private function optCol(string $column, string $alias, string $default): string
     {
         global $db;
@@ -176,6 +179,10 @@ class zcZenxQuickview extends base
         if ($err = $this->guard()) {
             return $err;
         }
+        // A store that requires a login to browse shows visitors nothing.
+        if (ZenxTplShop::pricesHidden() && defined('CUSTOMERS_APPROVAL') && (string)CUSTOMERS_APPROVAL === '1') {
+            return ['ok' => false, 'error' => 'login', 'message' => ZenxTplShop::hiddenMessage()];
+        }
         $this->loadHelpers();
         $pid = (int)($_POST['products_id'] ?? 0);
         if ($pid <= 0) {
@@ -199,21 +206,18 @@ class zcZenxQuickview extends base
             return ['ok' => false, 'error' => 'product', 'message' => 'That product is not available.'];
         }
         $row = $r->fields;
-        $price = (float)$row['products_price'];
-        $special = $row['specials_new_products_price'] !== null
-            && (float)$row['specials_new_products_price'] > 0
-            && (float)$row['specials_new_products_price'] < $price
-            ? (float)$row['specials_new_products_price'] : null;
-        $isCfp = function_exists('zenx_is_cfp')
-            ? zenx_is_cfp($row)
-            : ((int)$row['product_is_call'] === 1 || ($price <= 0 && (int)$row['product_is_free'] !== 1));
+        $isCfp = function_exists('zenx_is_cfp') ? zenx_is_cfp($row) : ZenxTplShop::isCallForPrice($row);
+        [$price, $now] = ZenxTplShop::prices($pid, (int)$row['product_is_free'] === 1);
+        $special = $now < $price ? $now : null;
+        $taxRate = ZenxTplShop::taxRate($pid);
+        $hidden = ZenxTplShop::pricesHidden();
         $isMap = (int)($row['map_enabled'] ?? 0) === 1;
-        $mapMessage = $isMap
+        $mapMessage = $isMap && !$hidden
             ? ((float)($row['map_price'] ?? 0) > 0
                 ? $currencies->format((float)$row['map_price']) . ' For an even lower price, add to cart.'
                 : "Priced so low, we're not able to advertise it. Add to cart for price.")
             : '';
-        $hidePrice = $isMap || $isCfp;
+        $hidePrice = $hidden || $isMap || $isCfp;
         $unit = function_exists('zenx_unit_label') ? zenx_unit_label((int)$row['master_categories_id']) : '';
 
         // Same badge (text + class) as product cards, so the three editable
@@ -247,9 +251,7 @@ class zcZenxQuickview extends base
         }
         $calcMode = function_exists('zenx_calculator_mode') ? (int)zenx_calculator_mode($row) : 0;
         $coverage = function_exists('zenx_calculator_coverage') ? (float)zenx_calculator_coverage($row) : 1;
-        $calcPrice = function_exists('zen_get_products_actual_price')
-            ? (float)zen_get_products_actual_price($pid)
-            : ($special ?? $price);
+        $calcPrice = (float)zen_add_tax($now, $taxRate);
         $waste = function_exists('zenx_tpl_setting')
             ? max(0, min(50, (int)zenx_tpl_setting('ZENX_TPL_CALCULATOR_WASTE', '0'))) : 0;
         $overage = function_exists('zenx_tpl_setting')
@@ -266,6 +268,14 @@ class zcZenxQuickview extends base
         $allowAdd = function_exists('zen_get_products_allow_add_to_cart')
             ? zen_get_products_allow_add_to_cart($pid) === 'Y' : true;
         $url = $this->productUrl($pid);
+        $callText = 'Call for Price' . ($this->callUsPhone() !== '' ? ' — ' . $this->callUsPhone() : '');
+        if ($hidden) {
+            $priceText = ZenxTplShop::hiddenMessage();
+        } elseif ($isMap) {
+            $priceText = $mapMessage;
+        } else {
+            $priceText = $isCfp ? $callText : ZenxTplShop::money($now, $taxRate);
+        }
 
         return [
             'ok' => true,
@@ -281,9 +291,9 @@ class zcZenxQuickview extends base
                 'is_cfp' => $isCfp,
                 'is_map' => $isMap,
                 'map_message' => $mapMessage,
-                'price' => $isMap ? $mapMessage : ($isCfp ? 'Call for Price' . ($this->callUsPhone() !== '' ? ' — ' . $this->callUsPhone() : '') : $currencies->format($special ?? $price)),
-                'regular_price' => $special !== null && !$hidePrice ? $currencies->format($price) : '',
-                'sale_price' => $special !== null && !$hidePrice ? $currencies->format($special) : '',
+                'price' => $priceText,
+                'regular_price' => $special !== null && !$hidePrice ? ZenxTplShop::money($price, $taxRate) : '',
+                'sale_price' => $special !== null && !$hidePrice ? ZenxTplShop::money($special, $taxRate) : '',
                 'save_percent' => $special !== null && $price > 0 && !$hidePrice
                     ? (int)round((1 - $special / $price) * 100) : 0,
                 'unit' => $unit,
@@ -294,13 +304,13 @@ class zcZenxQuickview extends base
                 'qty_step' => $qtyStep,
                 'has_attributes' => $hasAttributes,
                 'requires_attributes' => $requiresAttributes,
-                'allow_add' => $allowAdd && !$isCfp && !$requiresAttributes,
+                'allow_add' => $allowAdd && !$hidden && !$isCfp && !$requiresAttributes,
                 'swatches' => $this->swatches($row),
                 'calculator' => [
                     'mode' => $calcMode,
                     'coverage' => $coverage,
                     'price' => $hidePrice ? 0 : $calcPrice,
-                    'price_formatted' => $hidePrice ? ($isMap ? $mapMessage : 'Call for Price' . ($this->callUsPhone() !== '' ? ' — ' . $this->callUsPhone() : '')) : $currencies->format($calcPrice),
+                    'price_formatted' => $hidePrice ? $priceText : $currencies->format($calcPrice),
                     'min' => $min,
                     'is_cfp' => $isCfp,
                     'is_map' => $isMap,

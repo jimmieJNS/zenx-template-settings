@@ -70,7 +70,8 @@ class zcObserverZenxTemplateSettings extends base
         // only fall back to after-footer output for other templates.
         if (!empty($GLOBALS['zenx_map_rendered']) || !empty($GLOBALS['jns_map_rendered'])) return; // legacy flag dual-read
         $isContact = $this->page() === 'contact_us'
-            || ($this->page() === 'page' && (int)($_GET['id'] ?? 0) === 17);
+            || ($this->page() === 'page' && (int)($_GET['id'] ?? 0) > 0
+                && (int)$_GET['id'] === (int)$this->setting('ZENX_TPL_CONTACT_EZPAGE', '0'));
         if (!$isContact) return;
         if ($this->setting('ZENX_TPL_MAP_ENABLED', '1') !== '1' || $this->setting('ZENX_TPL_MAP_ON_CONTACT', '1') !== '1') return;
         $url = $this->setting('ZENX_TPL_MAP_EMBED_URL');
@@ -90,15 +91,17 @@ class zcObserverZenxTemplateSettings extends base
     }
     public function updateNotifyCreateAccountCaptchaCheck(&$class, $eventID, $paramsArray)
     {
-        if ($this->recaptchaActive('ZENX_TPL_RECAPTCHA_CREATE_ACCOUNT')) $this->verify();
+        if ($this->recaptchaActive('ZENX_TPL_RECAPTCHA_CREATE_ACCOUNT')) $this->verify('create_account');
     }
     public function updateNotifyContactUsCaptchaCheck(&$class, $eventID, $paramsArray)
     {
-        if ($this->recaptchaActive('ZENX_TPL_RECAPTCHA_CONTACT')) $this->verify();
+        if ($this->recaptchaActive('ZENX_TPL_RECAPTCHA_CONTACT')) $this->verify('contact');
     }
-    private function verify()
+    private function verify(string $stack)
     {
-        global $messageStack;
+        // $error is the page's own flag: the form comes back with the message.
+        // (Marking it as spam would tell a real customer it was sent.)
+        global $messageStack, $error;
         $token = is_string($_POST['g-recaptcha-response'] ?? null) ? $_POST['g-recaptcha-response'] : '';
         $ok = false;
         if ($token !== '') {
@@ -116,10 +119,9 @@ class zcObserverZenxTemplateSettings extends base
             if ($resp === false) $ok = true;
         }
         if (!$ok) {
-            $GLOBALS['antiSpam'] = 'spam';
+            $error = true;
             if (isset($messageStack)) {
-                $messageStack->add('create_account', 'Please complete the reCAPTCHA check and try again.', 'error');
-                $messageStack->add('contact_us', 'Please complete the reCAPTCHA check and try again.', 'error');
+                $messageStack->add($stack, 'Please complete the reCAPTCHA check and try again.', 'error');
             }
         }
     }

@@ -10,7 +10,7 @@ map, instant search suggestions, Quick View, and the Ajax pop-up cart.
 - Settings are stored in hidden configuration group 900 as
   `ZENX_TPL_*` keys on fresh installs. Pre-rename stores keep their
   `JNS_TPL_*` rows: they are dual-read (ZENX_ wins when both exist),
-  dual-written on save, and never deleted by the installer, so no
+  dual-written on save, and never deleted by the installer (uninstall removes them), so no
   merchant setting is lost in the rename.
 - Ajax endpoints (core ajax front controller, POST + securityToken):
   `ajax.php?act=zenxCart&method=add|remove|state`,
@@ -30,9 +30,27 @@ map, instant search suggestions, Quick View, and the Ajax pop-up cart.
 
 Install via Tools > Plugin Manager. Upgrading from the pre-rename
 release: install this version, then delete the old plugin folder.
-Uninstall removes the settings and admin page.
+Uninstall removes the settings (including old `JNS_TPL_` copies) and the admin page.
+Uploaded pictures and the two message files in `html_includes/` are kept; delete
+them by hand if you no longer want them.
 
 ## Changelog
+
+- **v1.0.13** — New **Store Rules** tab: flooring category, sold-by-square-foot
+  and accessory words, extra menu link, contact EZ-Page, welcome coupon code and
+  categories without the free shipping message are now settings. Upgrades keep
+  the previous values. Use with zenX Template v1.0.29.
+
+- **v1.0.12** — Security: search text can no longer reach the database as SQL;
+  coupon codes are listed only when you choose them (Pop-up cart > coupon
+  codes); visitors who may not see prices get none from the search, Quick View
+  or pop-up cart. The reCAPTCHA check no longer discards contact messages or new
+  accounts. Quick View, suggestions and the pop-up cart use the store's own
+  prices and tax. Products priced by attributes can be added. The free shipping
+  bar works without Advanced Shipper. Reset no longer leaves a row behind. Long
+  accented text no longer breaks a save. New stores start with Roomvo off and a
+  newsletter pop-up that promises no discount. Tested on Zen Cart 2.2.3 with
+  PHP 8.3.
 
 - **v1.0.11** — Pop-up cart no longer fails on stores without the custom Shipping and ships_from_vendor product columns; settings page now listed under Tools as documented; saving no longer reports a missing catalog category on stores that never picked one; uninstall removes the empty hidden configuration group; minimum-advertised-price message uses the store currency; default newsletter pop-up text no longer promises a coupon code. Free shipping amount for the pop-up cart is now a setting (0 hides the bar); unexpected list input no longer causes PHP errors; direct file requests are refused; calls deprecated in PHP 8.5 removed; help text made store-neutral; settings page stays readable when the computer is in dark mode. Existing settings preserved.
 

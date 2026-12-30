@@ -145,8 +145,25 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_MEGA_BANNER_LINK' => ['Mega menu banner link', '', 'text'],
         'ZENX_TPL_MEGA_BANNER_IMAGE' => ['Mega menu banner image', '', 'bannerfile'],
         'ZENX_TPL_MEGA_BANNER_OVERRIDES' => ['Mega menu banner per-category overrides', '', 'megabanneroverrides'],
-        'ZENX_TPL_FREE_SHIPPING_THRESHOLD' => ['Free shipping amount for the pop-up cart progress bar (0 = hide the bar)', zenx_tpl_free_shipping_default(), 'money'],
+        'ZENX_TPL_FREE_SHIPPING_THRESHOLD' => ['Free shipping amount for the pop-up cart progress bar (0 = hide the bar; without Advanced Shipper every item counts)', zenx_tpl_free_shipping_default(), 'money'],
         'ZENX_TPL_POPUP_CART' => ['Pop-up cart (Ajax add to cart)', '1', 'toggle'],
+        'ZENX_TPL_CART_COUPON_CODES' => ['Coupon codes the pop-up cart may list, separated by commas (blank = list none; customers can still type a code)', '', 'text'],
+        'ZENX_TPL_NO_FREE_SHIP_CATEGORIES' => ['Category IDs that never show the product-page free shipping message, separated by commas (includes their subcategories)', '', 'text'],
+        'ZENX_TPL_FLOORING_CATEGORY' => ['Name of your flooring category (blank = none)', 'Flooring', 'text'],
+        'ZENX_TPL_ROOMVO_CATEGORIES' => ['Category names that can show the room visualizer', 'Flooring, Carpet, Carpet Tile, Vinyl Plank, Laminate, Hardwood, Sheet Vinyl, VCT, Rubber, Turf', 'text'],
+        'ZENX_TPL_CARPET_WORDS' => ['Category name words that mean carpet (per sq ft, carpet calculator)', 'carpet', 'text'],
+        'ZENX_TPL_SHEET_WORDS' => ['Category name words that mean sheet flooring (per sq ft, sheet calculator)', 'sheet vinyl, sheet flooring', 'text'],
+        'ZENX_TPL_PLANK_WORDS' => ['Other category name words priced per sq ft', 'plank, laminate, hardwood, vinyl tile, lvt, lvp', 'text'],
+        'ZENX_TPL_PER_ROLL_WORDS' => ['Category name words that are never priced per sq ft', 'underlayment, pad', 'text'],
+        'ZENX_TPL_ACCESSORY_CATEGORY_WORDS' => ['Category name words for accessories (no color swatches or calculator)', 'molding, underlayment, adhesive, moisture, pad, trim, coping', 'text'],
+        'ZENX_TPL_ACCESSORY_PRODUCT_WORDS' => ['Product name words for accessories (no color swatches or calculator)', 'end cap, reducer, t-molding, quarter round, stair nose, threshold, adhesive, moisture barrier, underlayment, carpet pad, cushion', 'text'],
+        'ZENX_TPL_PARTS_CATEGORY' => ['Category name that gets its own extra main menu link (blank = none)', 'Replacement Parts', 'text'],
+        'ZENX_TPL_PARTS_LABEL' => ['Label for that extra menu link', 'Parts', 'text'],
+        'ZENX_TPL_CONTACT_EZPAGE' => ['EZ-Page number that also counts as your contact page, for the map (0 = none)', '0', 'int'],
+        'ZENX_TPL_WELCOME_COUPON_CODE' => ['Welcome coupon code, listed only to shoppers who may use it (needs zenX Welcome Coupon)', 'WELCOME5', 'text'],
+        'ZENX_TPL_STOCK_VALUE' => ['Only if your products have a "Shipping" field: the word in it that means the item is on your own shelf', 'Stock', 'text'],
+        'ZENX_TPL_DROPSHIP_VALUES' => ['Only if your products have a "Shipping" field: words in it for items your supplier ships, which never show the free shipping message', 'DropShips, DropShip, Drop Ships, Drop Ship', 'text'],
+        'ZENX_TPL_LABEL_IN_STORE' => ['Product page wording for an item on your own shelf', 'In Store — Ships from our store', 'text'],
         'ZENX_TPL_SHIPPING_NOTE_ENABLED' => ['Shipping estimator note ("Shipping look too high?")', '1', 'toggle'],
         'ZENX_TPL_SHIPPING_NOTE_TEXT' => ['Shipping estimator note wording (blank = default)', '', 'textarea'],
         'ZENX_TPL_CALCULATOR_MODE' => ['Product calculators', 'auto', 'calculator'],
@@ -159,7 +176,7 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_PRODUCT_COUNTDOWN_ENABLED' => ['Product page sale countdown in buy box', '1', 'toggle'],
         'ZENX_TPL_PRODUCT_COUNTDOWN_HEADING' => ['Product page sale countdown heading', 'Sale ends soon', 'text'],
         'ZENX_TPL_PRODUCT_COUNTDOWN_WINDOW_DAYS' => ['Product page sale countdown: show when this product\'s special ends within (days)', '30', 'int'],
-        'ZENX_TPL_ROOMVO_ENABLED' => ['Optional Roomvo visualizer module', '1', 'toggle'],
+        'ZENX_TPL_ROOMVO_ENABLED' => ['Optional Roomvo visualizer module', '0', 'toggle'],
         'ZENX_TPL_ROOMVO_POSITION' => ['Optional visualizer button position', 'middle-left', 'roomvoposition'],
         'ZENX_TPL_ROOMVO_LOCALE' => ['Optional visualizer locale', 'en-us', 'text'],
         'ZENX_TPL_BANNER_ENABLED' => ['Top banner enabled', '1', 'toggle'],
@@ -197,9 +214,9 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_NEWSLETTER_POPUP_ENABLED' => ['Homepage newsletter pop-up', '1', 'toggle'],
         'ZENX_TPL_NEWSLETTER_POPUP_DELAY' => ['Newsletter pop-up delay (seconds)', '8', 'int'],
         'ZENX_TPL_NEWSLETTER_POPUP_EXIT_INTENT' => ['Newsletter pop-up: also show on exit intent', '1', 'toggle'],
-        'ZENX_TPL_NEWSLETTER_POPUP_HEADLINE' => ['Newsletter pop-up headline', 'Join our list and get 5% off', 'text'],
+        'ZENX_TPL_NEWSLETTER_POPUP_HEADLINE' => ['Newsletter pop-up headline', 'Join our mailing list', 'text'],
         'ZENX_TPL_NEWSLETTER_POPUP_TEXT' => ['Newsletter pop-up text', 'Get specials and new products by email.', 'textarea'],
-        'ZENX_TPL_NEWSLETTER_POPUP_BUTTON' => ['Newsletter pop-up button text', 'Get My 5% Off', 'text'],
+        'ZENX_TPL_NEWSLETTER_POPUP_BUTTON' => ['Newsletter pop-up button text', 'Sign Up', 'text'],
         'ZENX_TPL_NEWSLETTER_POPUP_CLOSE_DAYS' => ['Newsletter pop-up: remember a close for (days)', '30', 'int'],
         'ZENX_TPL_RECAPTCHA_ENABLED' => ['Google reCAPTCHA enabled', '0', 'toggle'],
         'ZENX_TPL_RECAPTCHA_SITE_KEY' => ['reCAPTCHA site key', '', 'text'],
@@ -299,7 +316,7 @@ function zenx_tpl_setting_defs(): array {
  * including inactive categories (third value is categories_status), so a
  * category such as Rentals can be ticked before it is enabled; it will not
  * appear storefront until the category itself is active. The legacy Parts
- * shortcut (Replacement Parts, id 220) and Brands (id 0) are preserved.
+ * shortcut (the category named in Template Settings) and Brands (id 0) are preserved.
  */
 function zenx_tpl_nav_items(): array {
     static $items = null;
@@ -323,15 +340,17 @@ function zenx_tpl_nav_items(): array {
             $result->MoveNext();
         }
         $ids = array_map(function ($item) { return (int)$item[1]; }, $items);
-        if (!in_array(220, $ids, true)) {
+        $partsName = defined('ZENX_TPL_PARTS_CATEGORY') ? trim((string)ZENX_TPL_PARTS_CATEGORY) : 'Replacement Parts';
+        if ($partsName !== '') {
             $result = $db->Execute("SELECT c.categories_id, c.categories_status, cd.categories_name
                 FROM " . TABLE_CATEGORIES . " c
                 LEFT JOIN " . TABLE_CATEGORIES_DESCRIPTION . " cd
                   ON cd.categories_id = c.categories_id AND cd.language_id = " . $language_id . "
-                WHERE c.categories_id = 220
-                LIMIT 1");
-            if (!$result->EOF && stripos((string)($result->fields['categories_name'] ?? ''), 'Replacement Parts') !== false) {
-                $items[] = ['Parts', 220, (int)$result->fields['categories_status']];
+                WHERE cd.categories_name = '" . $db->prepare_input($partsName) . "'
+                ORDER BY c.categories_id LIMIT 1");
+            if (!$result->EOF && !in_array((int)$result->fields['categories_id'], $ids, true)) {
+                $items[] = [defined('ZENX_TPL_PARTS_LABEL') && trim((string)ZENX_TPL_PARTS_LABEL) !== '' ? (string)ZENX_TPL_PARTS_LABEL : 'Parts',
+                    (int)$result->fields['categories_id'], (int)$result->fields['categories_status']];
             }
         }
     }

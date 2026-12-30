@@ -1,6 +1,7 @@
 <?php
 /** @license GNU General Public License v2.0 (GPL-2.0) — see LICENSE */
 if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
+require_once __DIR__ . '/../ZenxTplShop.php';
 /**
  * zenX Ajax pop-up cart (encapsulated).
  *
@@ -19,6 +20,8 @@ if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
  */
 class zcZenxCart extends base
 {
+    /** The only methods a browser may call (checked by Zen Cart 2.2.3+). */
+    public const ALLOWED_METHODS = ['state', 'add', 'remove', 'applyCoupon', 'removeCoupon', 'saveComments', 'getActiveCoupons'];
     private function optCol(string $column, string $alias, string $default): string
     {
         global $db;
@@ -71,6 +74,9 @@ class zcZenxCart extends base
         if ($token === '' || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
             return ['ok' => false, 'error' => 'token', 'message' => 'Your session expired. Please reload the page and try again.'];
         }
+        if (ZenxTplShop::pricesHidden()) {
+            return ['ok' => false, 'error' => 'login', 'message' => ZenxTplShop::hiddenMessage()];
+        }
         if (!isset($_SESSION['cart']) || !is_object($_SESSION['cart'])) {
             return ['ok' => false, 'error' => 'cart', 'message' => 'Cart is unavailable.'];
         }
@@ -99,10 +105,11 @@ class zcZenxCart extends base
     {
         global $db;
         $eligibleValues = [];
-        if ($db->Execute("SHOW TABLES LIKE 'advshipper_method_custom_product_field_values'")->RecordCount() > 0) {
-            $r = $db->Execute(
-                "SELECT field_value FROM advshipper_method_custom_product_field_values WHERE method = 1"
-            );
+        $rulesTable = DB_PREFIX . 'advshipper_method_custom_product_field_values';
+        // Without Advanced Shipper there is no product rule: every line counts.
+        $hasRules = $db->Execute("SHOW TABLES LIKE '" . str_replace('_', '\\_', $rulesTable) . "'")->RecordCount() > 0;
+        if ($hasRules) {
+            $r = $db->Execute("SELECT field_value FROM " . $rulesTable . " WHERE method = 1");
             while (!$r->EOF) {
                 // Case-insensitive like Advanced Shipper (D-Cut vs D-CUT).
                 $eligibleValues[strtolower(trim((string)$r->fields['field_value']))] = true;
@@ -129,10 +136,10 @@ class zcZenxCart extends base
                 // not count toward the free-shipping bar for the rest of the
                 // cart, matching zenX Shipping's quote.
                 $eligible = $alwaysFree !== 3 && $alwaysFree !== 1
-                    && isset($eligibleValues[strtolower(trim((string)($row['Shipping'] ?? '')))]);
+                    && (!$hasRules || isset($eligibleValues[strtolower(trim((string)($row['Shipping'] ?? '')))]));
                 // Stores without the custom Shipping column go by quantity alone.
                 $hasShippingColumn = strpos($this->optCol('Shipping', 'Shipping', "''"), 'p.') === 0;
-                $inStock = (!$hasShippingColumn || strtolower(trim((string)($row['Shipping'] ?? ''))) === 'stock')
+                $inStock = (!$hasShippingColumn || strcasecmp(trim((string)($row['Shipping'] ?? '')), (defined('ZENX_TPL_STOCK_VALUE') ? trim((string)ZENX_TPL_STOCK_VALUE) : '') ?: 'Stock') === 0)
                     && (float)($row['products_quantity'] ?? 0) > 0;
                 $out[(int)$row['products_id']] = [
                     'free_eligible' => $eligible,
@@ -171,8 +178,7 @@ class zcZenxCart extends base
             }
             $hasPaidLine = true;
             $isEligible = (bool)($ship[$prid]['free_eligible'] ?? false);
-            $line = (float)$p['final_price'] * (float)$p['quantity']
-                + (float)($p['onetime_charges'] ?? 0);
+            $line = $this->lineTotal($p);
             if ($isEligible) {
                 $eligible += $line;
             } else {
@@ -195,6 +201,16 @@ class zcZenxCart extends base
         ];
     }
 
+    /** A cart line as the store shows it: tax when set, one-time charges included. */
+    private function lineTotal(array $p): float
+    {
+        global $currencies;
+        $rate = (float)zen_get_tax_rate($p['tax_class_id'] ?? 0);
+        $decimals = (int)($currencies->currencies[$_SESSION['currency'] ?? DEFAULT_CURRENCY]['decimal_places'] ?? 2);
+        return zen_round(zen_add_tax((float)$p['final_price'], $rate), $decimals) * (float)$p['quantity']
+            + zen_round(zen_add_tax((float)($p['onetime_charges'] ?? 0), $rate), $decimals);
+    }
+
     /** Current cart contents, formatted for the pop-up. */
     private function cartState(array $extra = []): array
     {
@@ -213,6 +229,7 @@ class zcZenxCart extends base
                 $prid = (int)zen_get_prid($p['id']);
                 $qty = (float)$p['quantity'];
                 $unit = (float)$p['final_price'];
+                $rate = (float)zen_get_tax_rate($p['tax_class_id'] ?? 0);
                 $items[] = [
                     'uprid' => (string)$p['id'],
                     'products_id' => $prid,
@@ -222,8 +239,8 @@ class zcZenxCart extends base
                     'url' => $this->productUrl($prid),
                     'qty' => $qty,
                     'qty_display' => rtrim(rtrim(number_format($qty, 2, '.', ''), '0'), '.'),
-                    'unit_price' => $currencies->format($unit),
-                    'line_total' => $currencies->format($unit * $qty + (float)($p['onetime_charges'] ?? 0)),
+                    'unit_price' => ZenxTplShop::money($unit, $rate),
+                    'line_total' => $currencies->format($this->lineTotal($p)),
                     'free_eligible' => (bool)($ship[$prid]['free_eligible'] ?? false),
                     'always_free' => (bool)($ship[$prid]['always_free'] ?? false),
                     'availability' => (string)($ship[$prid]['availability'] ?? 'vendor'),
@@ -277,13 +294,8 @@ class zcZenxCart extends base
             if ($id === $pid || isset($inCart[$id]) || (int)$row['master_categories_id'] === $masterCat) {
                 continue;
             }
-            $price = (float)$row['products_price'];
-            $special = $row['specials_new_products_price'];
-            if ($special !== null && (float)$special > 0 && (float)$special < $price) {
-                $price = (float)$special;
-            }
-            $isCfp = (int)$row['product_is_call'] === 1
-                || ($price <= 0 && (int)$row['product_is_free'] !== 1);
+            [, $price] = ZenxTplShop::prices($id, (int)$row['product_is_free'] === 1);
+            $isCfp = ZenxTplShop::isCallForPrice($row);
             if ($isCfp || zen_requires_attribute_selection($id)) {
                 continue;
             }
@@ -297,7 +309,7 @@ class zcZenxCart extends base
                     ? ((float)($row['map_price'] ?? 0) > 0
                         ? $currencies->format((float)$row['map_price']) . ' For an even lower price, add to cart.'
                         : "Priced so low, we're not able to advertise it. Add to cart for price.")
-                    : $currencies->format($price),
+                    : ZenxTplShop::money($price, ZenxTplShop::taxRate($id)),
                 'qty' => $min > 1 ? $min : 1,
             ];
         }
@@ -366,9 +378,7 @@ class zcZenxCart extends base
             return ['ok' => false, 'error' => 'product', 'message' => 'That product is not available.'];
         }
         $row = $r->fields;
-        $isCfp = (int)$row['product_is_call'] === 1
-            || ((float)$row['products_price'] <= 0 && (int)$row['product_is_free'] !== 1);
-        if ($isCfp) {
+        if (ZenxTplShop::isCallForPrice($row)) {
             return ['ok' => false, 'error' => 'call_for_price',
                 'message' => 'Call for Price' . ($this->callUsPhone() !== '' ? ' — ' . $this->callUsPhone() : ''),
                 'product_url' => $this->productUrl($pid)];
@@ -600,11 +610,14 @@ class zcZenxCart extends base
      * not a gift-voucher type. Each row: code, name, description,
      * type (P = percent, F = fixed amount), amount.
      */
-    public static function activeCoupons(): array
+    private static function activeCoupons(): array
     {
         global $db;
         $coupons = [];
-        if (!isset($db)) {
+        // Only the codes the store owner chose to publish are ever listed.
+        $listed = defined('ZENX_TPL_CART_COUPON_CODES') ? (string)ZENX_TPL_CART_COUPON_CODES : '';
+        $listed = array_filter(array_map('strtoupper', array_map('trim', explode(',', $listed))), 'strlen');
+        if (!isset($db) || !$listed) {
             return $coupons;
         }
         $lang = isset($_SESSION['languages_id']) ? (int)$_SESSION['languages_id'] : 1;
@@ -615,12 +628,15 @@ class zcZenxCart extends base
             "WHERE c.coupon_active = 'Y' AND c.coupon_start_date <= NOW() AND c.coupon_expire_date >= NOW() AND c.coupon_type != 'G' " .
             "ORDER BY c.coupon_code"
         );
+        $welcome = strtoupper(trim(defined('ZENX_TPL_WELCOME_COUPON_CODE') ? (string)ZENX_TPL_WELCOME_COUPON_CODE : 'WELCOME5'));
         while (!$q->EOF) {
-            // zenX ZenxWelcomeCoupon: don't advertise WELCOME5 to shoppers
+            // zenX ZenxWelcomeCoupon: don't advertise the welcome code to shoppers
             // who can't use it (not a new newsletter subscriber). The
             // apply-time gate in ot_coupon::performValidations() is what
             // enforces it; this only keeps the dropdown honest.
-            if (strtoupper((string)($q->fields['coupon_code'] ?? '')) === 'WELCOME5' && !self::welcome5Eligible()) {
+            $code = strtoupper((string)($q->fields['coupon_code'] ?? ''));
+            if (!in_array($code, $listed, true)
+                || ($code === $welcome && class_exists('ZenxWelcomeCouponManager', false) && !self::welcome5Eligible())) {
                 $q->MoveNext();
                 continue;
             }
@@ -705,7 +721,7 @@ class zcZenxCart extends base
      * total_formatted}, 'subtotal' => float, 'subtotal_formatted' => string]
      * When no coupon is applied, coupon is null and total == subtotal.
      */
-    public function couponState(): array
+    private function couponState(): array
     {
         global $db, $currencies;
         // Plain fallback if $currencies is ever unavailable (the pop-up
@@ -730,7 +746,7 @@ class zcZenxCart extends base
             $products = $_SESSION['cart']->get_products();
             if (is_array($products)) {
                 foreach ($products as $p) {
-                    $subtotal += (float)($p['final_price'] ?? 0) * (float)($p['quantity'] ?? 0);
+                    $subtotal += $this->lineTotal($p);
                 }
             }
         }
@@ -755,6 +771,16 @@ class zcZenxCart extends base
             return $state;
         }
         $discount = $this->computeCouponDiscount();
+        // A visitor has no tax address yet, so a percent coupon comes back
+        // worked out before tax: bring it in line with the prices shown.
+        if (defined('DISPLAY_PRICE_WITH_TAX') && DISPLAY_PRICE_WITH_TAX === 'true' && empty($_SESSION['customer_id'])
+            && in_array($q->fields['coupon_type'], ['P', 'E'], true)) {
+            $beforeTax = 0.0;
+            foreach ($_SESSION['cart']->get_products() as $p) {
+                $beforeTax += (float)$p['final_price'] * (float)$p['quantity'] + (float)($p['onetime_charges'] ?? 0);
+            }
+            if ($beforeTax > 0) $discount = round($discount * $subtotal / $beforeTax, 2);
+        }
         $discount = max(0.0, min($discount, $subtotal));
         $total = max(0.0, $subtotal - $discount);
         $state['coupon'] = [
