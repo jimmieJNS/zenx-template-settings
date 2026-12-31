@@ -141,7 +141,7 @@ class zcObserverZenxTemplateSettings extends base
         if (!$ok) {
             $error = true;
             if (isset($messageStack)) {
-                $messageStack->add($stack, 'Please complete the reCAPTCHA check and try again.', 'error');
+                $messageStack->add($stack, (defined('ZENX_TPL_TEXT_RECAPTCHA') ? (string)ZENX_TPL_TEXT_RECAPTCHA : 'Please complete the reCAPTCHA check and try again.'), 'error');
             }
         }
     }

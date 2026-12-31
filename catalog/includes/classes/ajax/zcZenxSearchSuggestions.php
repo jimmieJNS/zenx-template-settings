@@ -150,13 +150,13 @@ class zcZenxSearchSuggestions extends base
                 $priceText = '';
             } elseif ($isMap) {
                 $priceText = function_exists('zenx_map_message_text') ? zenx_map_message_text($row)
-                    : "Priced so low, we're not able to advertise it. Add to cart for price.";
+                    : ZenxTplShop::text('ZENX_TPL_TEXT_PRICED_TOO_LOW', 'Priced so low, we\'re not able to advertise it. Add to cart for price.');
             } elseif ($isCfp) {
                 $phone = trim($this->setting('ZENX_TPL_CALL_US_PHONE', ''))
                     ?: trim($this->setting('ZENX_TPL_HEADER_PHONE', ''))
                     ?: (defined('STORE_TELEPHONE_CUSTSERVICE') ? trim((string)STORE_TELEPHONE_CUSTSERVICE) : '')
                     ?: (defined('STORE_TELEPHONE') ? trim((string)STORE_TELEPHONE) : '');
-                $priceText = 'Call for Price' . ($phone !== '' ? ' — ' . $phone : '');
+                $priceText = ZenxTplShop::text('ZENX_TPL_TEXT_CALL_FOR_PRICE', 'Call for Price') . ($phone !== '' ? ' — ' . $phone : '');
             } else {
                 $unit = function_exists('zenx_unit_label') ? zenx_unit_label((int)$row['master_categories_id']) : '';
                 $priceText = ZenxTplShop::money($now, $taxRate) . $unit;

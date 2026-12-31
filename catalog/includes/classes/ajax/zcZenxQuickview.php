@@ -58,15 +58,15 @@ class zcZenxQuickview extends base
     private function guard(): ?array
     {
         if (!$this->enabled()) {
-            return ['ok' => false, 'error' => 'disabled', 'message' => 'Quick View is turned off.'];
+            return ['ok' => false, 'error' => 'disabled', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_QUICKVIEW_OFF', 'Quick View is turned off.')];
         }
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-            return ['ok' => false, 'error' => 'method', 'message' => 'POST required.'];
+            return ['ok' => false, 'error' => 'method', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_POST_REQUIRED', 'POST required.')];
         }
         $token = is_string($_POST['securityToken'] ?? null) ? $_POST['securityToken'] : '';
         $sessionToken = (string)($_SESSION['securityToken'] ?? '');
         if ($token === '' || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
-            return ['ok' => false, 'error' => 'token', 'message' => 'Your session expired. Please reload the page and try again.'];
+            return ['ok' => false, 'error' => 'token', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_SESSION_EXPIRED', 'Your session expired. Please reload the page and try again.')];
         }
         return null;
     }
@@ -186,7 +186,7 @@ class zcZenxQuickview extends base
         $this->loadHelpers();
         $pid = (int)($_POST['products_id'] ?? 0);
         if ($pid <= 0) {
-            return ['ok' => false, 'error' => 'product', 'message' => 'No product selected.'];
+            return ['ok' => false, 'error' => 'product', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_NO_PRODUCT', 'No product selected.')];
         }
         $r = $db->Execute(
             "SELECT p.products_id, p.products_status, p.products_image, p.products_price,
@@ -203,7 +203,7 @@ class zcZenxQuickview extends base
              WHERE p.products_id = " . $pid . " LIMIT 1"
         );
         if ($r->EOF || (int)$r->fields['products_status'] !== 1) {
-            return ['ok' => false, 'error' => 'product', 'message' => 'That product is not available.'];
+            return ['ok' => false, 'error' => 'product', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_PRODUCT_UNAVAILABLE', 'That product is not available.')];
         }
         $row = $r->fields;
         $isCfp = function_exists('zenx_is_cfp') ? zenx_is_cfp($row) : ZenxTplShop::isCallForPrice($row);
@@ -215,7 +215,7 @@ class zcZenxQuickview extends base
         $mapMessage = $isMap && !$hidden
             ? ((float)($row['map_price'] ?? 0) > 0
                 ? $currencies->format((float)$row['map_price']) . ' For an even lower price, add to cart.'
-                : "Priced so low, we're not able to advertise it. Add to cart for price.")
+                : ZenxTplShop::text('ZENX_TPL_TEXT_PRICED_TOO_LOW', 'Priced so low, we\'re not able to advertise it. Add to cart for price.'))
             : '';
         $hidePrice = $hidden || $isMap || $isCfp;
         $unit = function_exists('zenx_unit_label') ? zenx_unit_label((int)$row['master_categories_id']) : '';
@@ -268,7 +268,7 @@ class zcZenxQuickview extends base
         $allowAdd = function_exists('zen_get_products_allow_add_to_cart')
             ? zen_get_products_allow_add_to_cart($pid) === 'Y' : true;
         $url = $this->productUrl($pid);
-        $callText = 'Call for Price' . ($this->callUsPhone() !== '' ? ' — ' . $this->callUsPhone() : '');
+        $callText = ZenxTplShop::text('ZENX_TPL_TEXT_CALL_FOR_PRICE', 'Call for Price') . ($this->callUsPhone() !== '' ? ' — ' . $this->callUsPhone() : '');
         if ($hidden) {
             $priceText = ZenxTplShop::hiddenMessage();
         } elseif ($isMap) {

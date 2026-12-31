@@ -71,21 +71,21 @@ class zcZenxCart extends base
     private function guard(): ?array
     {
         if (!$this->enabled()) {
-            return ['ok' => false, 'error' => 'disabled', 'message' => 'Pop-up cart is turned off.'];
+            return ['ok' => false, 'error' => 'disabled', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_POPUP_CART_OFF', 'Pop-up cart is turned off.')];
         }
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-            return ['ok' => false, 'error' => 'method', 'message' => 'POST required.'];
+            return ['ok' => false, 'error' => 'method', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_POST_REQUIRED', 'POST required.')];
         }
         $token = is_string($_POST['securityToken'] ?? null) ? $_POST['securityToken'] : '';
         $sessionToken = (string)($_SESSION['securityToken'] ?? '');
         if ($token === '' || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
-            return ['ok' => false, 'error' => 'token', 'message' => 'Your session expired. Please reload the page and try again.'];
+            return ['ok' => false, 'error' => 'token', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_SESSION_EXPIRED', 'Your session expired. Please reload the page and try again.')];
         }
         if (ZenxTplShop::pricesHidden()) {
             return ['ok' => false, 'error' => 'login', 'message' => ZenxTplShop::hiddenMessage()];
         }
         if (!isset($_SESSION['cart']) || !is_object($_SESSION['cart'])) {
-            return ['ok' => false, 'error' => 'cart', 'message' => 'Cart is unavailable.'];
+            return ['ok' => false, 'error' => 'cart', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CART_UNAVAILABLE', 'Cart is unavailable.')];
         }
         return null;
     }
@@ -341,7 +341,7 @@ class zcZenxCart extends base
                 'price' => (int)($row['map_enabled'] ?? 0) === 1
                     ? ((float)($row['map_price'] ?? 0) > 0
                         ? $currencies->format((float)$row['map_price']) . ' For an even lower price, add to cart.'
-                        : "Priced so low, we're not able to advertise it. Add to cart for price.")
+                        : ZenxTplShop::text('ZENX_TPL_TEXT_PRICED_TOO_LOW', 'Priced so low, we\'re not able to advertise it. Add to cart for price.'))
                     : ZenxTplShop::money($price, ZenxTplShop::taxRate($id)),
                 'qty' => $min > 1 ? $min : 1,
             ];
@@ -404,7 +404,7 @@ class zcZenxCart extends base
         }
         $pid = is_scalar($_POST['products_id'] ?? null) ? (int)$_POST['products_id'] : 0;
         if ($pid <= 0) {
-            return ['ok' => false, 'error' => 'product', 'message' => 'No product selected.'];
+            return ['ok' => false, 'error' => 'product', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_NO_PRODUCT', 'No product selected.')];
         }
         $r = $db->Execute(
             "SELECT p.products_id, p.products_status, p.products_price, p.product_is_call,
@@ -415,23 +415,23 @@ class zcZenxCart extends base
              WHERE p.products_id = " . $pid . " LIMIT 1"
         );
         if ($r->EOF || (int)$r->fields['products_status'] !== 1) {
-            return ['ok' => false, 'error' => 'product', 'message' => 'That product is not available.'];
+            return ['ok' => false, 'error' => 'product', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_PRODUCT_UNAVAILABLE', 'That product is not available.')];
         }
         $row = $r->fields;
         if (ZenxTplShop::isCallForPrice($row)) {
             return ['ok' => false, 'error' => 'call_for_price',
-                'message' => 'Call for Price' . ($this->callUsPhone() !== '' ? ' — ' . $this->callUsPhone() : ''),
+                'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CALL_FOR_PRICE', 'Call for Price') . ($this->callUsPhone() !== '' ? ' — ' . $this->callUsPhone() : ''),
                 'product_url' => $this->productUrl($pid)];
         }
         if (zen_get_products_allow_add_to_cart($pid) !== 'Y') {
             return ['ok' => false, 'error' => 'not_addable',
-                'message' => 'This product cannot be added to the cart online.' . ($this->callUsPhone() !== '' ? ' Call ' . $this->callUsPhone() . '.' : ''),
+                'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CANNOT_ADD_ONLINE', 'This product cannot be added to the cart online.') . ($this->callUsPhone() !== '' ? ' ' . sprintf(ZenxTplShop::text('ZENX_TPL_TEXT_CALL_PHONE', 'Call %s.'), $this->callUsPhone()) : ''),
                 'product_url' => $this->productUrl($pid)];
         }
         // File-upload attributes need the normal product form, never Ajax.
         if (!empty($_FILES) || (int)($_POST['number_of_uploads'] ?? 0) > 0) {
             return ['ok' => false, 'error' => 'needs_options',
-                'message' => 'Please choose your options on the product page.',
+                'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS', 'Please choose your options on the product page.'),
                 'product_url' => $this->productUrl($pid)];
         }
         $attributes = [];
@@ -441,7 +441,7 @@ class zcZenxCart extends base
                 // TypeError; refuse it here instead of logging an error.
                 if (is_array($value) && defined('TEXT_PREFIX') && strpos((string)$option, TEXT_PREFIX) === 0) {
                     return ['ok' => false, 'error' => 'needs_options',
-                        'message' => 'Please choose your options on the product page.',
+                        'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS', 'Please choose your options on the product page.'),
                         'product_url' => $this->productUrl($pid)];
                 }
                 if (is_array($value)) {
@@ -459,7 +459,7 @@ class zcZenxCart extends base
         }
         if (zen_requires_attribute_selection($pid) && $attributes === []) {
             return ['ok' => false, 'error' => 'needs_options',
-                'message' => 'Please choose your options on the product page.',
+                'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS', 'Please choose your options on the product page.'),
                 'product_url' => $this->productUrl($pid)];
         }
         foreach ($attributes as $option => $value) {
@@ -467,14 +467,14 @@ class zcZenxCart extends base
             foreach ($values as $v) {
                 if (zen_get_attributes_valid($pid, (string)$option, $v) === false) {
                     return ['ok' => false, 'error' => 'needs_options',
-                        'message' => 'Please choose your options on the product page.',
+                        'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS', 'Please choose your options on the product page.'),
                         'product_url' => $this->productUrl($pid)];
                 }
                 if (strpos((string)$option, TEXT_PREFIX) !== 0) {
                     $check = zen_get_attribute_details($pid, (int)$option, (int)$v);
                     if ($check->EOF) {
                         return ['ok' => false, 'error' => 'needs_options',
-                            'message' => 'Please choose your options on the product page.',
+                            'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS', 'Please choose your options on the product page.'),
                             'product_url' => $this->productUrl($pid)];
                     }
                 }
@@ -494,7 +494,7 @@ class zcZenxCart extends base
         $notice = '';
         if ($max > 0 && ($inCartMixed + $qty) > $max) {
             $qty = $max - $inCartMixed;
-            $notice = 'Maximum quantity for this product is in your cart.';
+            $notice = ZenxTplShop::text('ZENX_TPL_TEXT_MAX_QUANTITY', 'Maximum quantity for this product is in your cart.');
             if ($qty <= 0) {
                 return $this->cartState(['ok' => false, 'error' => 'maximum', 'message' => $notice,
                     'added' => ['products_id' => $pid, 'name' => (string)$row['products_name']]]);
@@ -504,10 +504,10 @@ class zcZenxCart extends base
             $stock = (float)zen_get_products_stock($pid);
             if (($inCartMixed + $qty) > $stock) {
                 $qty = $stock - $inCartMixed;
-                $notice = 'Quantity adjusted to available stock.';
+                $notice = ZenxTplShop::text('ZENX_TPL_TEXT_QUANTITY_ADJUSTED', 'Quantity adjusted to available stock.');
                 if ($qty <= 0) {
                     return ['ok' => false, 'error' => 'stock',
-                        'message' => 'That product is out of stock.' . ($this->callUsPhone() !== '' ? ' Call ' . $this->callUsPhone() . '.' : '')];
+                        'message' => ZenxTplShop::text('ZENX_TPL_TEXT_OUT_OF_STOCK', 'That product is out of stock.') . ($this->callUsPhone() !== '' ? ' ' . sprintf(ZenxTplShop::text('ZENX_TPL_TEXT_CALL_PHONE', 'Call %s.'), $this->callUsPhone()) : '')];
                 }
             }
         }
@@ -552,7 +552,7 @@ class zcZenxCart extends base
         $uprid = is_string($_POST['uprid'] ?? null) ? $_POST['uprid'] : '';
         // Uprid is an int or int:hash — never pass arbitrary strings to the cart.
         if (!preg_match('/^\d+(:[a-f0-9]+)?$/', $uprid)) {
-            return ['ok' => false, 'error' => 'product', 'message' => 'No cart item selected.'];
+            return ['ok' => false, 'error' => 'product', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_NO_CART_ITEM', 'No cart item selected.')];
         }
         $_SESSION['cart']->remove($uprid);
         return $this->cartState([
@@ -590,17 +590,17 @@ class zcZenxCart extends base
         }
         $code = is_string($_POST['code'] ?? null) ? trim($_POST['code']) : '';
         if ($code === '') {
-            return ['ok' => false, 'error' => 'coupon', 'message' => 'Please enter a coupon code.'];
+            return ['ok' => false, 'error' => 'coupon', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_ENTER_COUPON', 'Please enter a coupon code.')];
         }
         if (strtoupper($code) === 'REMOVE') {
             return $this->removeCoupon();
         }
         if (empty($_SESSION['cart']) || !is_object($_SESSION['cart']) || (float)$_SESSION['cart']->total <= 0) {
-            return ['ok' => false, 'error' => 'coupon', 'message' => 'Your cart is empty.'];
+            return ['ok' => false, 'error' => 'coupon', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CART_EMPTY', 'Your cart is empty.')];
         }
         $coupon = $this->couponModule();
         if ($coupon === null) {
-            return ['ok' => false, 'error' => 'coupon', 'message' => 'Coupons are not available right now.'];
+            return ['ok' => false, 'error' => 'coupon', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_COUPONS_UNAVAILABLE', 'Coupons are not available right now.')];
         }
         // Core compares the coupon's minimum purchase with the order
         // in $GLOBALS['order']; at checkout there is one, here there
@@ -619,7 +619,7 @@ class zcZenxCart extends base
             return ['ok' => false, 'error' => 'coupon', 'message' => strip_tags((string)reset($errors))];
         }
         if (empty($coupon_id)) {
-            return ['ok' => false, 'error' => 'coupon', 'message' => sprintf('Coupon code "%s" is not a valid code.', $code)];
+            return ['ok' => false, 'error' => 'coupon', 'message' => sprintf(ZenxTplShop::text('ZENX_TPL_TEXT_COUPON_INVALID', 'Coupon code "%s" is not a valid code.'), $code)];
         }
         // Valid: store it exactly the way checkout does.
         $_SESSION['cc_id'] = (int)$coupon_id;
