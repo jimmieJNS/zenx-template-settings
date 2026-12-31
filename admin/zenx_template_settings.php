@@ -47,15 +47,15 @@ $tabs = [
         'ZENX_TPL_IMG_STYLE', 'ZENX_TPL_IMG_THUMB_POSITION', 'ZENX_TPL_IMG_HOVER_SWAP']],
     'product-page' => ['Product Page', 'Product information tabs (Description, Reviews, Product Resources, Specifications), Quick View, and calculators. The product page sale countdown shows in the buy box only when that product\'s own special price ends within the window below. Quick View adds a button to product cards opening a modal with gallery, price, stock, color options, the same optional quantity/coverage calculators, quantity, and Add to Cart; attribute products go to the full page to choose options. The three stock badge labels (in stock, ships from vendor, special order) are editable below and are used on product cards, the product page, availability filters, Quick View, and search suggestions; blank keeps the default wording. Tabs style: Bottom full-width tabs under the product (default), Accordion underneath the pricing/Add to Cart area, or Vertical tabs down the left side. Previous / Next product links: Top only, Bottom only, or Both (default). Optional calculators: quantity/coverage modes for products sold by area, box, or coverage. Auto follows each category calculator mode; the Area-only mode shows area calculators only; None turns every calculator off. The optional visualizer loads only for the categories you configure below. The help message under Add to Cart is editable in Tools > Define Pages Editor as define_zenx_product_help.php; use {phone} for the linked call-us phone, or leave it blank to hide it.', [
         'ZENX_TPL_PRODUCT_TABS_STYLE', 'ZENX_TPL_PREV_NEXT_POSITION', 'ZENX_TPL_QUICKVIEW', 'ZENX_TPL_SHORT_DESCRIPTION', 'ZENX_TPL_PRODUCT_COUNTDOWN_ENABLED', 'ZENX_TPL_PRODUCT_COUNTDOWN_HEADING', 'ZENX_TPL_PRODUCT_COUNTDOWN_WINDOW_DAYS', 'ZENX_TPL_LABEL_COLOR_OPTIONS', 'ZENX_TPL_LABEL_CALCULATOR', 'ZENX_TPL_LABEL_IN_STOCK', 'ZENX_TPL_LABEL_SHIPS_FROM_VENDOR', 'ZENX_TPL_LABEL_SPECIAL_ORDER', 'ZENX_TPL_ROOMVO_ENABLED', 'ZENX_TPL_ROOMVO_POSITION', 'ZENX_TPL_ROOMVO_LOCALE', 'ZENX_TPL_CALCULATOR_MODE', 'ZENX_TPL_CALCULATOR_WASTE', 'ZENX_TPL_COVERAGE_OVERAGE', 'ZENX_TPL_UNDERLAYMENT_ROLL_SQFT', 'ZENX_TPL_CALC_TILE_LENGTH', 'ZENX_TPL_CALC_TILE_WIDTH', 'ZENX_TPL_CALC_TILE_THICKNESS']],
-    'cart-checkout' => ['Cart & Checkout', 'Pop-up cart behavior, plus the shipping estimator note ("Shipping look too high?") shown under the estimator: turn it off, or replace its wording. Custom wording is plain text (HTML shows as text, not markup); {phone} inserts the linked call-us number and {contact} a linked "contact us". Blank wording uses the default note. One-Page Checkout has its own settings page.', [
-        'ZENX_TPL_POPUP_CART', 'ZENX_TPL_CART_COUPON_CODES', 'ZENX_TPL_FREE_SHIPPING_THRESHOLD', 'ZENX_TPL_FREE_SHIPPING_BANNER_TEXT', 'ZENX_TPL_FREE_SHIPPING_BANNER_NOTE', 'ZENX_TPL_SHIPPING_NOTE_ENABLED', 'ZENX_TPL_SHIPPING_NOTE_TEXT']],
+    'cart-checkout' => ['Cart & Checkout', 'Pop-up cart behavior. Free shipping bar: set the amount, and name the product Shipping field values (tags) that count toward it — with a shipping plugin installed the bar stays hidden until you name them, so it never promises free shipping on items that do not ship free. Plus the shipping estimator note ("Shipping look too high?") shown under the estimator: turn it off, or replace its wording. Custom wording is plain text (HTML shows as text, not markup); {phone} inserts the linked call-us number and {contact} a linked "contact us". Blank wording uses the default note. One-Page Checkout has its own settings page.', [
+        'ZENX_TPL_POPUP_CART', 'ZENX_TPL_CART_COUPON_CODES', 'ZENX_TPL_FREE_SHIPPING_THRESHOLD', 'ZENX_TPL_FREE_SHIPPING_TAGS', 'ZENX_TPL_FREE_SHIPPING_BANNER_TEXT', 'ZENX_TPL_FREE_SHIPPING_BANNER_NOTE', 'ZENX_TPL_SHIPPING_NOTE_ENABLED', 'ZENX_TPL_SHIPPING_NOTE_TEXT']],
     'store-rules' => ['Store Rules', 'Tells the template how your store is organized: which categories are priced by area, which items sell by the square foot, which are accessories, and what your Shipping field says (most stores have no Shipping field and can leave those alone). Blank means the rule is off; fill in your own category names, words and IDs to turn a rule on. Separate several with commas.', [
         'ZENX_TPL_NO_FREE_SHIP_CATEGORIES', 'ZENX_TPL_FLOORING_CATEGORY', 'ZENX_TPL_ROOMVO_CATEGORIES', 'ZENX_TPL_CARPET_WORDS', 'ZENX_TPL_SHEET_WORDS', 'ZENX_TPL_PLANK_WORDS', 'ZENX_TPL_PER_ROLL_WORDS', 'ZENX_TPL_ACCESSORY_CATEGORY_WORDS', 'ZENX_TPL_ACCESSORY_PRODUCT_WORDS', 'ZENX_TPL_PARTS_CATEGORY', 'ZENX_TPL_PARTS_LABEL', 'ZENX_TPL_CONTACT_EZPAGE', 'ZENX_TPL_WELCOME_COUPON_CODE',
         'ZENX_TPL_STOCK_VALUE', 'ZENX_TPL_DROPSHIP_VALUES', 'ZENX_TPL_LABEL_IN_STORE', 'ZENX_TPL_SWATCH_EXCLUDE_CATEGORY_IDS', 'ZENX_TPL_PER_SQFT_CATEGORY_IDS', 'ZENX_TPL_AREA_MODE1_CATEGORY_IDS', 'ZENX_TPL_AREA_MODE6_CATEGORY_IDS', 'ZENX_TPL_VISUALIZER_CATEGORY_IDS', 'ZENX_TPL_SEARCH_PRICE_RANGES']],
     'banner' => ['Banner', 'The announcement banner across the top of the store, plus the second top utility banner underneath it: welcome messages on the left (one per line, optionally rotating) and Resources / Customer Services dropdowns on the right. Resources links come from EZ-Pages marked for the header (Tools > EZ-Pages), so Our Services, Visualizer, FAQ, Assembly Videos, and similar pages appear automatically; Customer Services links are Shipping & Returns, Privacy, Conditions, Contact Us, Order Status, and Returns. Extra links for either dropdown can be added below as Label | URL, one per line. Phone, hours, and account links can also be shown in the utility banner.', [
         'ZENX_TPL_BANNER_ENABLED', 'ZENX_TPL_BANNER_TEXT',
         'ZENX_TPL_UTILITY_ENABLED', 'ZENX_TPL_UTILITY_POSITION', 'ZENX_TPL_UTILITY_MESSAGES',
-        'ZENX_TPL_UTILITY_ROTATE', 'ZENX_TPL_UTILITY_RESOURCES_ENABLED', 'ZENX_TPL_UTILITY_RESOURCES_LABEL',
+        'ZENX_TPL_UTILITY_ROTATE', 'ZENX_TPL_UTILITY_BUTTON_LINKS', 'ZENX_TPL_UTILITY_RESOURCES_ENABLED', 'ZENX_TPL_UTILITY_RESOURCES_LABEL',
         'ZENX_TPL_UTILITY_RESOURCES_LINKS', 'ZENX_TPL_UTILITY_CUSTOMER_ENABLED', 'ZENX_TPL_UTILITY_CUSTOMER_LABEL',
         'ZENX_TPL_UTILITY_CUSTOMER_LINKS', 'ZENX_TPL_UTILITY_SHOW_PHONE', 'ZENX_TPL_UTILITY_SHOW_HOURS',
         'ZENX_TPL_UTILITY_SHOW_ACCOUNT', 'ZENX_TPL_UTILITY_BG', 'ZENX_TPL_UTILITY_TEXT']],
@@ -162,6 +162,30 @@ function zenx_admin_decode_entities($s) {
     return $s;
 }
 
+/**
+ * Category-sized field groups (menu checklist, catalog checklist,
+ * per-category banner overrides, hero slides) are packed by the
+ * page script into one JSON field each before submit, so a store
+ * with many main categories stays under PHP's max_input_vars
+ * limit (1,000 by default) instead of silently losing the fields
+ * past it. Without the script the plain fields are used as before.
+ */
+function zenx_packed_list($jsonField, $fallback) {
+    $json = $_POST[$jsonField] ?? null;
+    if (is_string($json) && trim($json) !== '') {
+        $decoded = json_decode(zenx_admin_decode_entities($json), true);
+        if (is_array($decoded)) return array_map('intval', $decoded);
+    }
+    return array_map('intval', (array)$fallback);
+}
+function zenx_packed_rows($jsonField, $fallback) {
+    $json = $_POST[$jsonField] ?? null;
+    if (is_string($json) && trim($json) !== '') {
+        $decoded = json_decode(zenx_admin_decode_entities($json), true);
+        if (is_array($decoded)) return $decoded;
+    }
+    return (array)$fallback;
+}
 function zenx_logo_dir() {
     $zenx = DIR_FS_CATALOG . 'includes/templates/zenx_bootstrap5/images/';
     if (is_dir($zenx)) return $zenx;
@@ -187,6 +211,132 @@ function zenx_logo_dimensions($path, $ext) {
     $info = @getimagesize($path);
     return $info ? [(int)$info[0], (int)$info[1]] : [0, 0];
 }
+/**
+ * Allowlist check for uploaded SVG pictures. A blocklist of tag
+ * names can be passed (a script tag with a namespace prefix, for
+ * example), so instead the file is parsed as XML and every element
+ * and attribute must be on the allowed list. Only same-document
+ * fragment links and embedded raster images are allowed as hrefs;
+ * DOCTYPE/ENTITY (XXE), processing instructions, event handlers,
+ * external references and CSS imports are refused. The picture
+ * sits in a public folder, so anything not plainly a drawing is
+ * rejected even though only an admin can upload.
+ */
+function zenx_svg_is_clean($svg) {
+    $svg = (string)$svg;
+    if ($svg === '' || strlen($svg) > 2 * 1024 * 1024) return false;
+    if (preg_match('/<!DOCTYPE|<!ENTITY|<\?/i', $svg)) return false;
+    $tags = array_flip(['svg','g','defs','title','desc','metadata','path','rect','circle',
+        'ellipse','line','polyline','polygon','text','tspan','textpath','use','symbol',
+        'marker','pattern','clippath','mask','lineargradient','radialgradient','stop',
+        'filter','feblend','fecolormatrix','fecomponenttransfer','fecomposite',
+        'feconvolvematrix','fediffuselighting','fedisplacementmap','fedistantlight',
+        'feflood','fefunca','fefuncb','fefuncg','fefuncr','fegaussianblur','feimage',
+        'femerge','femergenode','femorphology','feoffset','fepointlight','fespecularlighting',
+        'fespotlight','fetile','feturbulence','image','style','a','switch','view']);
+    $attrs = array_flip(['id','class','style','transform','opacity','fill','fill-opacity',
+        'fill-rule','stroke','stroke-width','stroke-opacity','stroke-linecap',
+        'stroke-linejoin','stroke-miterlimit','stroke-dasharray','stroke-dashoffset',
+        'clip-rule','clip-path','mask','filter','color','visibility','display',
+        'font-family','font-size','font-weight','font-style','letter-spacing',
+        'text-anchor','text-decoration','dominant-baseline','alignment-baseline',
+        'x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','width','height','d',
+        'points','viewbox','preserveaspectratio','version','xmlns','role','aria-label',
+        'aria-hidden','focusable','gradientunits','gradienttransform','spreadmethod',
+        'offset','stop-color','stop-opacity','patternunits','patterntransform',
+        'patterncontentunits','clippathunits','maskunits','maskcontentunits',
+        'markerunits','markerwidth','markerheight','refx','refy','orient',
+        'pathlength','startoffset','side','method','spacing','rotate','textlength',
+        'lengthadjust','dx','dy','basefrequency','numoctaves','seed','stitchtiles',
+        'type','values','in','in2','result','mode','operator','k1','k2','k3','k4',
+        'stddeviation','edgemode','kernelmatrix','kernelunitlength','order','divisor',
+        'bias','targetx','targety','surfacescale','diffuseconstant','specularconstant',
+        'specularexponent','limitingconeangle','azimuth','elevation','scale',
+        'xchannelselector','ychannelselector','href','xlink:href','target','rel',
+        'color-interpolation','color-interpolation-filters','shape-rendering',
+        'text-rendering','image-rendering','overflow','cursor','pointer-events']);
+    $attrOk = function ($tag, $name, $value) use ($attrs) {
+        $name = strtolower($name);
+        if (strpos($name, 'xmlns:') === 0 || $name === 'xmlns') return true;
+        if (!isset($attrs[$name])) return false;
+        $value = trim((string)$value);
+        if ($name === 'href' || $name === 'xlink:href') {
+            $isFragment = strpos($value, '#') === 0;
+            $isRaster = $tag === 'image'
+                && preg_match('#^data:image/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=\s]+$#', $value);
+            if (!$isFragment && !$isRaster) return false;
+        }
+        if ($name === 'style'
+            && preg_match('/url\s*\(|expression\s*\(|javascript\s*:|behavior\s*:/i', $value)) {
+            return false;
+        }
+        return !preg_match('/javascript\s*:|data\s*:\s*text\/html/i', $value);
+    };
+    $cssOk = function ($css) {
+        return !preg_match('/@import|url\s*\(|expression\s*\(|javascript\s*:|behavior\s*:/i', (string)$css);
+    };
+    if (!class_exists('DOMDocument')) {
+        // No DOM extension on this host: same allowlist, checked with
+        // a strict tag/attribute tokenizer instead of an XML parser.
+        $work = preg_replace('/<!--.*?-->/s', '', $svg);
+        if ($work === null || strpos($work, '<!--') !== false) return false;
+        if (preg_match_all('/<style\b[^>]*>(.*?)<\/style\s*>/is', $work, $styles)) {
+            foreach ($styles[1] as $css) if (!$cssOk($css)) return false;
+        }
+        $tagPattern = '/<(\/?)([A-Za-z_][A-Za-z0-9_.:-]*)((?:\s+[A-Za-z_][A-Za-z0-9_.:-]*(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'))?)*)\s*\/?>/';
+        if (!preg_match_all($tagPattern, $work, $found, PREG_SET_ORDER)) return false;
+        $rest = preg_replace($tagPattern, '', $work);
+        if ($rest === null || strpos($rest, '<') !== false) return false;
+        $first = true;
+        foreach ($found as $match) {
+            $local = strtolower(substr(strrchr(':' . $match[2], ':'), 1));
+            if ($first && ($match[1] === '/' || $local !== 'svg')) return false;
+            $first = false;
+            if (!isset($tags[$local])) return false;
+            if ($match[1] === '/') continue;
+            if (preg_match_all('/([A-Za-z_][A-Za-z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'))?/', $match[3], $attrMatches, PREG_SET_ORDER)) {
+                foreach ($attrMatches as $attr) {
+                    $value = ($attr[2] ?? '') !== '' ? $attr[2] : ($attr[3] ?? '');
+                    if (!$attrOk($local, $attr[1], html_entity_decode($value, ENT_QUOTES, 'UTF-8'))) return false;
+                }
+            }
+        }
+        return !$first;
+    }
+    $prev = libxml_use_internal_errors(true);
+    $doc = new DOMDocument();
+    $ok = $doc->loadXML($svg, LIBXML_NONET);
+    libxml_clear_errors();
+    libxml_use_internal_errors($prev);
+    if (!$ok || !$doc->documentElement) return false;
+    if (strtolower($doc->documentElement->localName) !== 'svg') return false;
+    $walk = function ($node) use (&$walk, $tags, $attrOk, $cssOk) {
+        foreach ($node->childNodes as $child) {
+            if ($child->nodeType === XML_COMMENT_NODE || $child->nodeType === XML_TEXT_NODE
+                || $child->nodeType === XML_CDATA_SECTION_NODE) {
+                continue;
+            }
+            if ($child->nodeType !== XML_ELEMENT_NODE) return false;
+            $tag = strtolower($child->localName);
+            if (!isset($tags[$tag])) return false;
+            if ($tag === 'style' && !$cssOk($child->textContent)) return false;
+            if ($child->attributes) {
+                foreach ($child->attributes as $attr) {
+                    if (!$attrOk($tag, $attr->nodeName, $attr->nodeValue)) return false;
+                }
+            }
+            if (!$walk($child)) return false;
+        }
+        return true;
+    };
+    $root = $doc->documentElement;
+    if ($root->attributes) {
+        foreach ($root->attributes as $attr) {
+            if (!$attrOk('svg', $attr->nodeName, $attr->nodeValue)) return false;
+        }
+    }
+    return $walk($root);
+}
 /** Validate and store an uploaded logo. Returns [filename, error]. */
 function zenx_logo_handle_upload($field = 'zenx_logo_upload', $prefix = 'zenx-logo-', $allowGif = false) {
     if (empty($_FILES[$field]) || !is_array($_FILES[$field])) return ['', 'Choose a logo file first.'];
@@ -209,8 +359,7 @@ function zenx_logo_handle_upload($field = 'zenx_logo_upload', $prefix = 'zenx-lo
     if ($ext === 'svg') {
         $svg = (string)@file_get_contents($f['tmp_name']);
         if (!in_array($mime, ['image/svg+xml', 'text/xml', 'application/xml', 'text/plain'], true)
-            || stripos($svg, '<svg') === false
-            || preg_match('/<\s*(script|foreignObject|iframe|object|embed|link|meta)\b|\bon\w+\s*=|javascript\s*:|data\s*:\s*text\/html/i', $svg)) {
+            || !zenx_svg_is_clean($svg)) {
             return ['', 'That SVG was rejected. Use a clean SVG logo with no scripts or embedded HTML.'];
         }
     } else {
@@ -303,8 +452,7 @@ function zenx_favicon_handle_upload() {
     } else {
         $svg = (string)@file_get_contents($f['tmp_name']);
         if (!in_array($mime, ['image/svg+xml', 'text/xml', 'application/xml', 'text/plain'], true)
-            || stripos($svg, '<svg') === false
-            || preg_match('/<\s*(script|foreignObject|iframe|object|embed|link|meta)\b|\bon\w+\s*=|javascript\s*:|data\s*:\s*text\/html/i', $svg)) {
+            || !zenx_svg_is_clean($svg)) {
             return ['', 'That SVG was rejected. Use a clean SVG favicon with no scripts or embedded HTML.'];
         }
         [$w, $h] = zenx_logo_dimensions($f['tmp_name'], 'svg');
@@ -615,7 +763,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     break;
                 }
-                $postedSlides = (array)($_POST['zenx_home_slides'] ?? []);
+                $postedSlides = zenx_packed_rows('zenx_home_slides_json', $_POST['zenx_home_slides'] ?? []);
                 $cleanSlides = [];
                 for ($slideIndex = 0; $slideIndex < 8; $slideIndex++) {
                     $row = is_array($postedSlides[$slideIndex] ?? null) ? $postedSlides[$slideIndex] : [];
@@ -662,7 +810,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $values[$key] = zenx_current($key, $default);
                     break;
                 }
-                $picked = array_map('intval', (array)($_POST['zenx_catalog_categories'] ?? []));
+                $picked = zenx_packed_list('zenx_catalog_categories_json', $_POST['zenx_catalog_categories'] ?? []);
                 $allowed = [];
                 foreach (zenx_tpl_nav_items() as [$navLabel, $navId, $navStatus]) {
                     if ((int)$navId > 0) $allowed[] = (int)$navId;
@@ -690,7 +838,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $values[$key] = zenx_current($key, $default);
                     break;
                 }
-                $visible = array_map('intval', (array)($_POST['zenx_nav_visible'] ?? []));
+                $visible = zenx_packed_list('zenx_nav_visible_json', $_POST['zenx_nav_visible'] ?? []);
                 $allIds = array_map(function ($i) { return (int)$i[1]; }, zenx_tpl_nav_items());
                 $visible = array_values(array_intersect($allIds, $visible));
                 if (!$visible) {
@@ -722,7 +870,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $existing = json_decode((string)zenx_current($key, ''), true);
                 if (!is_array($existing)) $existing = [];
-                $posted = (array)($_POST['zenx_mega_banner_override'] ?? []);
+                $posted = zenx_packed_rows('zenx_mega_banner_override_json', $_POST['zenx_mega_banner_override'] ?? []);
                 $clean = [];
                 foreach (zenx_tpl_nav_items() as [$navLabel, $navId]) {
                     $id = (string)$navId;
@@ -870,7 +1018,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $db->Execute("INSERT INTO " . TABLE_CONFIGURATION . "
                     (configuration_title, configuration_key, configuration_value, configuration_description, configuration_group_id, sort_order, date_added)
                     VALUES ('" . zen_db_input($title) . "', '" . zen_db_input($key) . "', '" . zen_db_input($value) . "',
-                    'Managed on Tools > zenX Template Settings.', 900, 10, NOW())");
+                    'Managed on Tools > zenX Template Settings.', " . zenx_tpl_config_group_id(true) . ", 10, NOW())");
             }
         }
     }
@@ -1131,6 +1279,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 .zenx-hero-slide-preview{display:block;max-width:100%;height:auto;max-height:180px;object-fit:cover;border-radius:8px;margin-bottom:8px}
 @media (max-width:800px){.zenx-hero-slide-grid{grid-template-columns:1fr}}
 .zenx-savebar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:20px;padding:14px 0;background:rgba(255,255,255,.96);border-top:1px solid #d7dde5}
+@media (prefers-color-scheme:dark){
+  .zenx-intro,.zenx-panel-desc,.zenx-note,.zenx-layout-current{color:#c3cedb}
+  .zenx-panel,.zenx-tab-nav,.zenx-tab-nav [role="tab"],.zenx-logo-preview,
+  .zenx-favicon-preview,.zenx-crumb-preview-box,.zenx-hero-slide{background:#1c2530;color:#e8eef5;border-color:#3a4656}
+  .zenx-tab-nav [role="tab"]{color:#dbe7f3;border-bottom-color:#3a4656}
+  .zenx-tab-nav [role="tab"]:hover,.zenx-tab-nav [role="tab"]:focus{background:#273444}
+  .zenx-tab-nav [role="tab"][aria-selected="true"]{background:#1f6fb2;color:#fff}
+  .zenx-layout-card,.zenx-style-group,.zenx-favicon-card,.zenx-banner-overrides,.zenx-hero-slides{background:#232f3d;border-color:#3a4656}
+  .zenx-layout-card>summary,.zenx-style-group>summary,.zenx-favicon-card h3,
+  .zenx-banner-overrides h3,.zenx-banner-override strong,.zenx-hero-slides h3,
+  .zenx-hero-slide-head strong,.zenx-layout-option strong,.zenx-style-option strong,
+  .zenx-image-style-option strong{color:#e8eef5}
+  .zenx-layout-option,.zenx-style-option,.zenx-image-style-option,
+  .zenx-nav-checklist label{background:#1c2530;color:#e8eef5;border-color:#3a4656}
+  .zenx-layout-option span,.zenx-style-option .zenx-note,.zenx-favicon-preview figure{color:#c3cedb}
+  .zenx-layout-option:has(input:checked),.zenx-style-option:has(input:checked),
+  .zenx-image-style-option:has(input:checked){background:#273444;border-color:#5b9bd5}
+  .zenx-row input[type=text],.zenx-row input[type=password],.zenx-row input[type=tel],
+  .zenx-row select,.zenx-row textarea,.zenx-hero-slide-grid input[type=text],
+  .zenx-hero-slide-grid textarea,.zenx-hero-slide-head input[type=number]{
+    background:#141b24;color:#e8eef5;border:1px solid #4a5a6d}
+  .zenx-row input[type=tel]::placeholder{color:#9fb0c2}
+  .zenx-phone-note{color:#c3cedb}
+  .zenx-savebar{background:rgba(20,27,36,.97);border-top-color:#3a4656;color:#e8eef5}
+  .zenx-banner-override{border-top-color:#3a4656}
+}
 @media (max-width:900px){
   .zenx-tpl-layout{grid-template-columns:1fr}
   .zenx-tab-nav{position:static;display:flex;overflow-x:auto}
@@ -1288,6 +1462,7 @@ Changes save to the database and show on the storefront right away. Secret keys 
     ?>
     <div class="zenx-hero-slides">
       <input type="hidden" name="zenx_home_slides_present" value="1">
+      <input type="hidden" name="zenx_home_slides_json" value="">
       <h3>Homepage hero slides</h3>
       <p class="zenx-note">Used when Homepage hero is set to Slideshow. Lower order numbers show first.
       Upload a wide picture (about 1600 x 700 px) or leave the picture blank for the navy background.
@@ -1298,40 +1473,40 @@ Changes save to the database and show on the storefront right away. Secret keys 
       <div class="zenx-hero-slide">
         <div class="zenx-hero-slide-head">
           <strong>Slide <?php echo $zenxSlideIndex + 1; ?></strong>
-          <label><input type="checkbox" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][enabled]" value="1"
+          <label><input type="checkbox" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][enabled]" data-zenx-pack="hero" data-zenx-index="<?php echo $zenxSlideIndex; ?>" data-zenx-field="enabled" value="1"
             <?php echo !empty($zenxSlide['enabled']) ? 'checked' : ''; ?>> Show this slide</label>
           <label>Order <input type="number" min="1" max="999"
-            name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][sort]"
+            name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][sort]" data-zenx-pack="hero" data-zenx-index="<?php echo $zenxSlideIndex; ?>" data-zenx-field="sort"
             value="<?php echo (int)($zenxSlide['sort'] ?? (($zenxSlideIndex + 1) * 10)); ?>"></label>
         </div>
         <div class="zenx-hero-slide-grid">
           <div class="zenx-hero-slide-wide">
             <label>Headline</label>
-            <input type="text" maxlength="160" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][headline]"
+            <input type="text" maxlength="160" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][headline]" data-zenx-pack="hero" data-zenx-index="<?php echo $zenxSlideIndex; ?>" data-zenx-field="headline"
               value="<?php echo zenx_admin_e($zenxSlide['headline'] ?? ''); ?>">
           </div>
           <div class="zenx-hero-slide-wide">
             <label>Text</label>
-            <textarea maxlength="500" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][text]"><?php echo zenx_admin_e($zenxSlide['text'] ?? ''); ?></textarea>
+            <textarea maxlength="500" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][text]" data-zenx-pack="hero" data-zenx-index="<?php echo $zenxSlideIndex; ?>" data-zenx-field="text"><?php echo zenx_admin_e($zenxSlide['text'] ?? ''); ?></textarea>
           </div>
           <div>
             <label>Button text</label>
-            <input type="text" maxlength="60" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][button]"
+            <input type="text" maxlength="60" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][button]" data-zenx-pack="hero" data-zenx-index="<?php echo $zenxSlideIndex; ?>" data-zenx-field="button"
               value="<?php echo zenx_admin_e($zenxSlide['button'] ?? ''); ?>" placeholder="Shop Now">
           </div>
           <div>
             <label>Button link</label>
-            <input type="text" maxlength="500" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][link]"
+            <input type="text" maxlength="500" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][link]" data-zenx-pack="hero" data-zenx-index="<?php echo $zenxSlideIndex; ?>" data-zenx-field="link"
               value="<?php echo zenx_admin_e($zenxSlide['link'] ?? ''); ?>" placeholder="/category or https://... or tel:+1...">
           </div>
           <div>
             <label>Picture</label>
-            <input type="hidden" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][image]"
+            <input type="hidden" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][image]" data-zenx-pack="hero" data-zenx-index="<?php echo $zenxSlideIndex; ?>" data-zenx-field="image"
               value="<?php echo zenx_admin_e($zenxSlide['image'] ?? ''); ?>">
             <?php if ($zenxSlideImageUrl !== '') { ?>
             <img class="zenx-hero-slide-preview" src="<?php echo zenx_admin_e($zenxSlideImageUrl); ?>" alt="">
             <label style="font-weight:400"><input type="checkbox"
-              name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][remove_image]" value="1"> Remove picture on save</label><br>
+              name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][remove_image]" data-zenx-pack="hero" data-zenx-index="<?php echo $zenxSlideIndex; ?>" data-zenx-field="remove_image" value="1"> Remove picture on save</label><br>
             <?php } ?>
             <input type="file" name="zenx_home_slide_upload_<?php echo $zenxSlideIndex; ?>"
               accept=".png,.jpg,.jpeg,.svg,.webp,image/png,image/jpeg,image/svg+xml,image/webp">
@@ -1339,7 +1514,7 @@ Changes save to the database and show on the storefront right away. Secret keys 
           </div>
           <div>
             <label>Picture description (alt text)</label>
-            <input type="text" maxlength="160" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][alt]"
+            <input type="text" maxlength="160" name="zenx_home_slides[<?php echo $zenxSlideIndex; ?>][alt]" data-zenx-pack="hero" data-zenx-index="<?php echo $zenxSlideIndex; ?>" data-zenx-field="alt"
               value="<?php echo zenx_admin_e($zenxSlide['alt'] ?? ''); ?>">
           </div>
         </div>
@@ -1516,9 +1691,10 @@ Changes save to the database and show on the storefront right away. Secret keys 
       <?php } elseif ($type === 'catalogcategories') { $zenxCatalogPicked = array_map('intval', array_filter(explode(',', (string)$cur), 'strlen')); ?>
         <span>
           <input type="hidden" name="zenx_catalog_categories_present" value="1">
+          <input type="hidden" name="zenx_catalog_categories_json" value="">
           <span class="zenx-nav-checklist">
           <?php foreach (zenx_tpl_nav_items() as [$navLabel, $navId, $navStatus]) { if ((int)$navId === 0) continue; ?>
-            <label><input type="checkbox" name="zenx_catalog_categories[]" value="<?php echo (int)$navId; ?>" <?php echo in_array((int)$navId, $zenxCatalogPicked, true) ? 'checked' : ''; ?>> <?php echo zenx_admin_e($navLabel); ?><?php echo (int)$navStatus === 1 ? '' : ' (inactive category — will not show until enabled)'; ?></label>
+            <label><input type="checkbox" name="zenx_catalog_categories[]" data-zenx-pack="catalog" value="<?php echo (int)$navId; ?>" <?php echo in_array((int)$navId, $zenxCatalogPicked, true) ? 'checked' : ''; ?>> <?php echo zenx_admin_e($navLabel); ?><?php echo (int)$navStatus === 1 ? '' : ' (inactive category — will not show until enabled)'; ?></label>
           <?php } ?>
           </span>
           <span class="zenx-note">Ticked main categories appear as catalog download cards on the catalog page (and on the homepage only if that section is turned on). Each PDF includes that category and all its subcategories.</span>
@@ -1539,9 +1715,10 @@ Changes save to the database and show on the storefront right away. Secret keys 
       <?php } elseif ($type === 'navcategories') { $zenxHidden = array_map('intval', array_filter(explode(',', (string)$cur), 'strlen')); ?>
         <span>
           <input type="hidden" name="zenx_nav_visible_present" value="1">
+          <input type="hidden" name="zenx_nav_visible_json" value="">
           <span class="zenx-nav-checklist">
           <?php foreach (zenx_tpl_nav_items() as [$navLabel, $navId, $navStatus]) { ?>
-            <label><input type="checkbox" name="zenx_nav_visible[]" value="<?php echo (int)$navId; ?>" <?php echo in_array((int)$navId, $zenxHidden, true) ? '' : 'checked'; ?>> <?php echo zenx_admin_e($navLabel); ?><?php echo (int)$navStatus === 1 ? '' : ' (inactive category)'; ?></label>
+            <label><input type="checkbox" name="zenx_nav_visible[]" data-zenx-pack="nav" value="<?php echo (int)$navId; ?>" <?php echo in_array((int)$navId, $zenxHidden, true) ? '' : 'checked'; ?>> <?php echo zenx_admin_e($navLabel); ?><?php echo (int)$navStatus === 1 ? '' : ' (inactive category)'; ?></label>
           <?php } ?>
           </span>
           <span class="zenx-note">Ticked categories show in the main menu and mobile menu. Unticking only hides the menu link. An inactive category will not appear until the category itself is enabled.</span>
@@ -1560,6 +1737,7 @@ Changes save to the database and show on the storefront right away. Secret keys 
           $zenxOverrides = json_decode((string)$cur, true); if (!is_array($zenxOverrides)) $zenxOverrides = []; ?>
         <span class="zenx-banner-overrides">
           <input type="hidden" name="zenx_mega_banner_overrides_present" value="1">
+          <input type="hidden" name="zenx_mega_banner_override_json" value="">
           <h3>Per-category banner overrides</h3>
           <p class="zenx-note">Leave a category on "Use global banner" to follow the settings above.
           Choose Off to hide the banner for that category only, or Side/Bottom with its own title, text, link, and image.
@@ -1577,14 +1755,14 @@ Changes save to the database and show on the storefront right away. Secret keys 
           <div class="zenx-banner-override">
             <strong><?php echo zenx_admin_e($navLabel); ?></strong>
             <div class="zenx-row"><label>Banner</label>
-              <select name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][position]">
+              <select name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][position]" data-zenx-pack="mega" data-zenx-id="<?php echo (int)$navId; ?>" data-zenx-field="position">
                 <option value="inherit" <?php echo $ovPos === 'inherit' ? 'selected' : ''; ?>>Use global banner</option>
                 <option value="off" <?php echo $ovPos === 'off' ? 'selected' : ''; ?>>Off for <?php echo zenx_admin_e($navLabel); ?></option>
                 <option value="side" <?php echo $ovPos === 'side' ? 'selected' : ''; ?>>Side</option>
                 <option value="bottom" <?php echo $ovPos === 'bottom' ? 'selected' : ''; ?>>Bottom</option>
               </select></div>
             <div class="zenx-row"><label>Products</label>
-              <select name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][products]">
+              <select name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][products]" data-zenx-pack="mega" data-zenx-id="<?php echo (int)$navId; ?>" data-zenx-field="products">
                 <?php $ovProd = in_array(($ov['products'] ?? 'none'), ['none','featured','bestsellers','specials','custom'], true) ? ($ov['products'] ?? 'none') : 'none'; ?>
                 <option value="none" <?php echo $ovProd === 'none' ? 'selected' : ''; ?>>No products</option>
                 <option value="featured" <?php echo $ovProd === 'featured' ? 'selected' : ''; ?>>Featured products</option>
@@ -1593,24 +1771,24 @@ Changes save to the database and show on the storefront right away. Secret keys 
                 <option value="custom" <?php echo $ovProd === 'custom' ? 'selected' : ''; ?>>Custom picked (models below)</option>
               </select></div>
             <div class="zenx-row"><label>How many</label>
-              <select name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][products_count]">
+              <select name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][products_count]" data-zenx-pack="mega" data-zenx-id="<?php echo (int)$navId; ?>" data-zenx-field="products_count">
                 <?php foreach ([2,3,4] as $pc) { ?><option value="<?php echo $pc; ?>" <?php echo (int)($ov['products_count'] ?? 3) === $pc ? 'selected' : ''; ?>><?php echo $pc; ?></option><?php } ?>
               </select></div>
             <div class="zenx-row"><label>Products heading</label>
-              <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][products_title]" value="<?php echo zenx_admin_e($ov['products_title'] ?? ''); ?>" placeholder="Featured / Best Sellers / On Sale"></div>
+              <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][products_title]" data-zenx-pack="mega" data-zenx-id="<?php echo (int)$navId; ?>" data-zenx-field="products_title" value="<?php echo zenx_admin_e($ov['products_title'] ?? ''); ?>" placeholder="Featured / Best Sellers / On Sale"></div>
             <div class="zenx-row"><label>Custom models</label>
-              <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][products_models]" value="<?php echo zenx_admin_e($ov['products_models'] ?? ''); ?>" placeholder="Model numbers, comma separated"></div>
+              <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][products_models]" data-zenx-pack="mega" data-zenx-id="<?php echo (int)$navId; ?>" data-zenx-field="products_models" value="<?php echo zenx_admin_e($ov['products_models'] ?? ''); ?>" placeholder="Model numbers, comma separated"></div>
             <div class="zenx-row"><label>Title</label>
-              <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][title]" value="<?php echo zenx_admin_e($ov['title'] ?? ''); ?>"></div>
+              <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][title]" data-zenx-pack="mega" data-zenx-id="<?php echo (int)$navId; ?>" data-zenx-field="title" value="<?php echo zenx_admin_e($ov['title'] ?? ''); ?>"></div>
             <div class="zenx-row"><label>Text</label>
-              <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][text]" value="<?php echo zenx_admin_e($ov['text'] ?? ''); ?>"></div>
+              <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][text]" data-zenx-pack="mega" data-zenx-id="<?php echo (int)$navId; ?>" data-zenx-field="text" value="<?php echo zenx_admin_e($ov['text'] ?? ''); ?>"></div>
             <div class="zenx-row"><label>Link</label>
-              <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][link]" value="<?php echo zenx_admin_e($ov['link'] ?? ''); ?>" placeholder="/page or https://..."></div>
+              <input type="text" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][link]" data-zenx-pack="mega" data-zenx-id="<?php echo (int)$navId; ?>" data-zenx-field="link" value="<?php echo zenx_admin_e($ov['link'] ?? ''); ?>" placeholder="/page or https://..."></div>
             <div class="zenx-row"><label>Image</label>
               <span>
               <?php if (!empty($ov['image']) && is_file(zenx_logo_dir() . basename($ov['image']))) { ?>
                 <img src="<?php echo zenx_admin_e(zenx_logo_url(basename($ov['image']))); ?>" alt="" style="display:block;max-width:240px;height:auto;border-radius:8px;margin-bottom:8px">
-                <label><input type="checkbox" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][remove_image]" value="1"> Remove image on save</label><br>
+                <label><input type="checkbox" name="zenx_mega_banner_override[<?php echo (int)$navId; ?>][remove_image]" data-zenx-pack="mega" data-zenx-id="<?php echo (int)$navId; ?>" data-zenx-field="remove_image" value="1"> Remove image on save</label><br>
               <?php } ?>
               <input type="file" name="zenx_mega_banner_upload_<?php echo (int)$navId; ?>" accept=".png,.jpg,.jpeg,.svg,.webp,image/png,image/jpeg,image/svg+xml,image/webp">
               </span></div>
@@ -1681,6 +1859,7 @@ Changes save to the database and show on the storefront right away. Secret keys 
           <?php if ($key === 'ZENX_TPL_SHIPPING_NOTE_TEXT') { ?><span class="zenx-note">Plain text only &mdash; HTML typed here shows as text, not markup. Use {phone} for the linked call-us number and {contact} for a linked &ldquo;contact us&rdquo;. Blank uses the default wording. With no phone number set anywhere, the {phone} part is removed cleanly.</span><?php } ?>
           <?php if ($key === 'ZENX_TPL_UTILITY_MESSAGES') { ?><span class="zenx-note">One welcome message per line. The first line shows first; turn rotation on to cycle through them every few seconds. Blank hides the welcome text.</span><?php } ?>
           <?php if ($key === 'ZENX_TPL_SEARCH_PLACEHOLDER_PHRASES') { ?><span class="zenx-note">One phrase per line, typed out in the header search box like the live site. It pauses while a shopper is focused on or typing in the search box. With rotation off, or only one phrase, that phrase stays as the placeholder. Blank uses the default phrases.</span><?php } ?>
+          <?php if ($key === 'ZENX_TPL_UTILITY_BUTTON_LINKS') { ?><span class="zenx-note">Optional button links shown in the second top banner before Resources, one per line as Label | URL — for example: Sale | /specials. Relative paths, #anchors, and https:// links are accepted. Blank shows no buttons.</span><?php } ?>
           <?php if ($key === 'ZENX_TPL_UTILITY_RESOURCES_LINKS' || $key === 'ZENX_TPL_UTILITY_CUSTOMER_LINKS') { ?><span class="zenx-note">Optional extra links, one per line as Label | URL — for example: Installation Videos | /faq. Relative paths, #anchors, and https:// links are accepted.</span><?php } ?>
         </span>
       <?php } elseif ($type === 'phone') { ?>
@@ -1834,6 +2013,37 @@ Changes save to the database and show on the storefront right away. Secret keys 
     });
   });
   pv();
+  // Pack category-sized groups into one JSON field each so stores
+  // with many main categories stay under PHP's max_input_vars.
+  var form=document.querySelector('.zenx-set form');
+  if(form) form.addEventListener('submit',function(){
+    function packList(kind,field){
+      var boxes=form.querySelectorAll('[data-zenx-pack="'+kind+'"]');
+      var hidden=form.querySelector('[name="'+field+'"]');
+      if(!boxes.length||!hidden) return;
+      var picked=[];
+      boxes.forEach(function(box){ if(box.checked) picked.push(parseInt(box.value,10)); box.disabled=true; });
+      hidden.value=JSON.stringify(picked);
+    }
+    function packRows(kind,field,keyAttr){
+      var inputs=form.querySelectorAll('[data-zenx-pack="'+kind+'"]');
+      var hidden=form.querySelector('[name="'+field+'"]');
+      if(!inputs.length||!hidden) return;
+      var rows={};
+      inputs.forEach(function(input){
+        var key=input.getAttribute(keyAttr);
+        if(!rows[key]) rows[key]={};
+        if(input.type==='checkbox'){ if(input.checked) rows[key][input.getAttribute('data-zenx-field')]='1'; }
+        else rows[key][input.getAttribute('data-zenx-field')]=input.value;
+        input.disabled=true;
+      });
+      hidden.value=JSON.stringify(rows);
+    }
+    packList('nav','zenx_nav_visible_json');
+    packList('catalog','zenx_catalog_categories_json');
+    packRows('mega','zenx_mega_banner_override_json','data-zenx-id');
+    packRows('hero','zenx_home_slides_json','data-zenx-index');
+  });
 })();
 </script>
 <?php require DIR_WS_INCLUDES . 'footer.php'; ?>

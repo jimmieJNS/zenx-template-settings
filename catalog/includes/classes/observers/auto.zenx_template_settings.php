@@ -29,13 +29,33 @@ class zcObserverZenxTemplateSettings extends base
             && $this->setting('ZENX_TPL_RECAPTCHA_SITE_KEY') !== ''
             && $this->setting('ZENX_TPL_RECAPTCHA_SECRET_KEY') !== '';
     }
+    /**
+     * With a shipping plugin installed (zenX Shipping or Advanced
+     * Shipper) the free-shipping bar/banner only counts the tags
+     * the owner named; blank tags hide it rather than promise free
+     * shipping on items that do not ship free.
+     */
+    private function freeShippingTagsMissing()
+    {
+        if (trim((string)$this->setting('ZENX_TPL_FREE_SHIPPING_TAGS', '')) !== '') return false;
+        global $db;
+        if (empty($db)) return false;
+        $prefix = defined('DB_PREFIX') ? (string)DB_PREFIX : '';
+        foreach (['zenx_shipping_tag_methods', 'advshipper_method_custom_product_field_values'] as $table) {
+            $name = $prefix . $table;
+            $r = $db->Execute("SHOW TABLES LIKE '" . str_replace('_', '\\_', $name) . "'");
+            if ($r->RecordCount() > 0) return true;
+        }
+        return false;
+    }
     private function page()
     {
         return $_GET['main_page'] ?? 'index';
     }
     public function updateNotifyHtmlHeadEnd(&$class, $eventID, $paramsArray)
     {
-        if ((float)$this->setting('ZENX_TPL_FREE_SHIPPING_THRESHOLD', '0') <= 0) {
+        if ((float)$this->setting('ZENX_TPL_FREE_SHIPPING_THRESHOLD', '0') <= 0
+            || $this->freeShippingTagsMissing()) {
             echo '<style>#zenxFreeShippingBanner{display:none!important}</style>' . "\n";
         }
         $page = $this->page();

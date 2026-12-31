@@ -37,6 +37,13 @@ class zcZenxCart extends base
         return (defined('DB_PREFIX') ? (string)DB_PREFIX : '') . 'products_xsell';
     }
 
+    /** Set by itemShipping(): a shipping plugin is installed but the
+     *  owner has named no free-shipping tags, so the bar must hide. */
+    private bool $freeShippingBarHidden = false;
+    /** Set by itemShipping(): a shipping plugin decides free shipping
+     *  only strictly over its threshold, so exactly-at does not qualify. */
+    private bool $freeShippingStrictlyOver = false;
+
     /** Maximum order-instructions length (characters). */
     const COMMENTS_MAX_LENGTH = 2000;
 
@@ -92,8 +99,12 @@ class zcZenxCart extends base
      * Per-product shipping facts for cart lines, shared by the
      * free-shipping bar and the per-item labels in the pop-up. One query
      * for the cart's product ids; eligibility is the same rule as
-     * freeShipping() (Advanced Shipper method 1 values, case-insensitive;
-     * status 3 never counts; always-free status 1 always counts).
+     * freeShipping(): the owner names the product "Shipping" field
+     * values (tags) that count in ZENX_TPL_FREE_SHIPPING_TAGS
+     * (case-insensitive; status 3 never counts; always-free status 1
+     * always counts). No shipping-plugin rule number is assumed:
+     * rule 1 in zenX Shipping / Advanced Shipper is just the first
+     * rule the owner added, not a free-shipping rule.
      * Availability follows the listing filters (Dec 10 2026): In Stock =
      * Shipping 'Stock' with quantity on hand; everything else ships from
      * the vendor — the store can drop-ship it, so it is never labelled
@@ -105,25 +116,28 @@ class zcZenxCart extends base
     {
         global $db;
         $eligibleValues = [];
-        // zenX Shipping owns the tag-to-method map now (method_ref 1 =
-        // FREE Shipping). Stores still on Advanced Shipper fall back to
-        // its method 1 custom-field values. With neither table there is
-        // no product rule: every line counts.
-        $zenxTable = DB_PREFIX . 'zenx_shipping_tag_methods';
-        $hasZenx = $db->Execute("SHOW TABLES LIKE '" . str_replace('_', '\\_', $zenxTable) . "'")->RecordCount() > 0;
-        $rulesTable = DB_PREFIX . 'advshipper_method_custom_product_field_values';
-        $hasRules = $hasZenx
-            || $db->Execute("SHOW TABLES LIKE '" . str_replace('_', '\\_', $rulesTable) . "'")->RecordCount() > 0;
-        if ($hasRules) {
-            $r = $hasZenx
-                ? $db->Execute("SELECT tag AS field_value FROM " . $zenxTable . " WHERE method_ref = 1")
-                : $db->Execute("SELECT field_value FROM " . $rulesTable . " WHERE method = 1");
-            while (!$r->EOF) {
-                // Case-insensitive like Advanced Shipper (D-Cut vs D-CUT).
-                $eligibleValues[strtolower(trim((string)$r->fields['field_value']))] = true;
-                $r->MoveNext();
+        $tagsSetting = defined('ZENX_TPL_FREE_SHIPPING_TAGS') ? (string)ZENX_TPL_FREE_SHIPPING_TAGS
+            : (defined('JNS_TPL_FREE_SHIPPING_TAGS') ? (string)JNS_TPL_FREE_SHIPPING_TAGS : '');
+        foreach (explode(',', $tagsSetting) as $tag) {
+            $tag = strtolower(trim($tag));
+            if ($tag !== '') $eligibleValues[$tag] = true;
+        }
+        // With a shipping plugin installed (zenX Shipping or Advanced
+        // Shipper) and no tags named, nothing can be promised free:
+        // the bar hides instead of guessing. Without a shipping
+        // plugin and no tags named, every line counts, as before.
+        $prefix = defined('DB_PREFIX') ? (string)DB_PREFIX : '';
+        $hasShippingPlugin = false;
+        foreach (['zenx_shipping_tag_methods', 'advshipper_method_custom_product_field_values'] as $table) {
+            $name = $prefix . $table;
+            if ($db->Execute("SHOW TABLES LIKE '" . str_replace('_', '\\_', $name) . "'")->RecordCount() > 0) {
+                $hasShippingPlugin = true;
+                break;
             }
         }
+        $restrictToTags = $eligibleValues !== [] || $hasShippingPlugin;
+        $this->freeShippingBarHidden = $hasShippingPlugin && $eligibleValues === [];
+        $this->freeShippingStrictlyOver = $hasShippingPlugin;
         $ids = [];
         foreach ($products as $p) {
             $ids[(int)zen_get_prid($p['id'])] = true;
@@ -138,13 +152,13 @@ class zcZenxCart extends base
                 $row = $r->fields;
                 $alwaysFree = (int)($row['product_is_always_free_shipping'] ?? 0);
                 // Status 3 = never free shipping: excluded even when its
-                // Shipping value is a Method-1 (free) value.
+                // Shipping value is one of the owner's free-shipping tags.
                 // Status 1 = always free: ships free on its own (the
                 // always_free label), with no threshold math — it does
                 // not count toward the free-shipping bar for the rest of the
                 // cart, matching zenX Shipping's quote.
                 $eligible = $alwaysFree !== 3 && $alwaysFree !== 1
-                    && (!$hasRules || isset($eligibleValues[strtolower(trim((string)($row['Shipping'] ?? '')))]));
+                    && (!$restrictToTags || isset($eligibleValues[strtolower(trim((string)($row['Shipping'] ?? '')))]));
                 // Stores without the custom Shipping column go by quantity alone.
                 $hasShippingColumn = strpos($this->optCol('Shipping', 'Shipping', "''"), 'p.') === 0;
                 $stockValue = defined('ZENX_TPL_STOCK_VALUE') ? trim((string)ZENX_TPL_STOCK_VALUE) : 'Stock';
@@ -162,10 +176,13 @@ class zcZenxCart extends base
     }
 
     /**
-     * Free-shipping progress toward the Free shipping amount setting, matching Advanced Shipper method 1
-     * ("FREE Shipping", rate table price 100-* = $0): a cart line counts
-     * toward the threshold when its product Shipping field is one of the
-     * method's custom-field values, or the product is always-free-shipping.
+     * Free-shipping progress toward the Free shipping amount setting.
+     * A cart line counts toward the threshold when its product
+     * Shipping field is one of the owner's free-shipping tags
+     * (ZENX_TPL_FREE_SHIPPING_TAGS), or the product is
+     * always-free-shipping. With a shipping plugin installed and no
+     * tags named the bar hides (show_bar false, threshold shown as
+     * zero) rather than promising free shipping it cannot verify.
      */
     private function freeShipping(array $products, ?array $ship = null): array
     {
@@ -197,27 +214,33 @@ class zcZenxCart extends base
         // Always-free-only cart is fully qualified at $0 shipping.
         $allAlwaysFree = $hasAlwaysFree && !$hasPaidLine;
         $remaining = $allAlwaysFree ? 0.0 : max(0.0, $threshold - $eligible);
+        $showBar = $threshold > 0 && !$this->freeShippingBarHidden;
         return [
-            'threshold' => $currencies->format($threshold),
+            'show_bar' => $showBar,
+            'threshold' => $currencies->format($showBar ? $threshold : 0.0),
             'eligible_total' => $currencies->format($eligible),
             'remaining' => $currencies->format($remaining),
-            'percent' => $allAlwaysFree ? 100
-                : ($threshold > 0 ? (int)min(100, round($eligible / $threshold * 100)) : 0),
-            'qualified' => $allAlwaysFree || ($threshold > 0 && $eligible >= $threshold),
+            'percent' => !$showBar ? 0 : ($allAlwaysFree ? 100
+                : (int)min(100, round($eligible / $threshold * 100))),
+            // Shipping plugins grant free shipping only strictly over
+            // their threshold; exactly at it is not yet qualified.
+            'qualified' => $showBar && ($allAlwaysFree
+                || ($this->freeShippingStrictlyOver ? $eligible > $threshold : $eligible >= $threshold)),
             'has_eligible' => $allAlwaysFree || $eligible > 0,
             'has_ineligible' => $hasIneligible,
             'has_always_free' => $hasAlwaysFree,
         ];
     }
 
-    /** A cart line as the store shows it: tax when set, one-time charges included. */
+    /** A cart line as the store shows it: tax when set, one-time charges included.
+     *  No rounding here: rounding to the shopper's currency decimals
+     *  before conversion broke zero-decimal currencies (yen lines came
+     *  out in whole dollars). $currencies->format() rounds for display. */
     private function lineTotal(array $p): float
     {
-        global $currencies;
         $rate = (float)zen_get_tax_rate($p['tax_class_id'] ?? 0);
-        $decimals = (int)($currencies->currencies[$_SESSION['currency'] ?? DEFAULT_CURRENCY]['decimal_places'] ?? 2);
-        return zen_round(zen_add_tax((float)$p['final_price'], $rate), $decimals) * (float)$p['quantity']
-            + zen_round(zen_add_tax((float)($p['onetime_charges'] ?? 0), $rate), $decimals);
+        return zen_add_tax((float)$p['final_price'], $rate) * (float)$p['quantity']
+            + zen_add_tax((float)($p['onetime_charges'] ?? 0), $rate);
     }
 
     /** Current cart contents, formatted for the pop-up. */
@@ -258,6 +281,7 @@ class zcZenxCart extends base
         }
         return array_merge([
             'ok' => true,
+            'may_buy' => ZenxTplShop::mayBuy(),
             'count' => (int)$_SESSION['cart']->count_contents(),
             'subtotal' => $currencies->format($_SESSION['cart']->show_total()),
             'items' => $items,
@@ -371,7 +395,14 @@ class zcZenxCart extends base
         if ($err = $this->guard()) {
             return $err;
         }
-        $pid = (int)($_POST['products_id'] ?? 0);
+        // Showcase/showroom stores show prices but do not sell, and a
+        // customer with authorization status 2/3 may not buy: core's
+        // zen_run_normal() plus the customer's own status decides.
+        if (!ZenxTplShop::mayBuy()) {
+            return ['ok' => false, 'error' => 'not_selling',
+                'message' => ZenxTplShop::text('ZENX_TPL_TEXT_NOT_SELLING', 'This store is not taking orders online right now.')];
+        }
+        $pid = is_scalar($_POST['products_id'] ?? null) ? (int)$_POST['products_id'] : 0;
         if ($pid <= 0) {
             return ['ok' => false, 'error' => 'product', 'message' => 'No product selected.'];
         }
@@ -406,6 +437,13 @@ class zcZenxCart extends base
         $attributes = [];
         if (isset($_POST['id']) && is_array($_POST['id'])) {
             foreach ($_POST['id'] as $option => $value) {
+                // A text option sent as a list stops core's cart with a
+                // TypeError; refuse it here instead of logging an error.
+                if (is_array($value) && defined('TEXT_PREFIX') && strpos((string)$option, TEXT_PREFIX) === 0) {
+                    return ['ok' => false, 'error' => 'needs_options',
+                        'message' => 'Please choose your options on the product page.',
+                        'product_url' => $this->productUrl($pid)];
+                }
                 if (is_array($value)) {
                     $clean = [];
                     foreach ($value as $v) {
@@ -443,9 +481,12 @@ class zcZenxCart extends base
             }
         }
         $qtyRaw = $_POST['cart_quantity'] ?? 1;
-        if (!is_numeric($qtyRaw) || (float)$qtyRaw <= 0) {
+        // Cap the quantity: 1e400 becomes infinite and 1e39 overflows
+        // the database column, both ending in MySQL errors in the log.
+        if (!is_scalar($qtyRaw) || !is_numeric($qtyRaw)
+            || !is_finite((float)$qtyRaw) || (float)$qtyRaw <= 0 || (float)$qtyRaw > 1000000) {
             return ['ok' => false, 'error' => 'quantity',
-                'message' => 'Please enter a quantity greater than zero.'];
+                'message' => ZenxTplShop::text('ZENX_TPL_TEXT_QUANTITY', 'Please enter a quantity greater than zero.')];
         }
         $qty = $_SESSION['cart']->adjust_quantity((float)$qtyRaw, $pid, 'shopping_cart');
         $max = (float)zen_get_products_quantity_order_max($pid);
@@ -491,7 +532,7 @@ class zcZenxCart extends base
         }
 
         return $this->cartState([
-            'message' => 'Added to cart',
+            'message' => ZenxTplShop::text('ZENX_TPL_TEXT_ADDED_TO_CART', 'Added to cart'),
             'notice' => $notice,
             'added' => [
                 'products_id' => $pid,
@@ -515,7 +556,7 @@ class zcZenxCart extends base
         }
         $_SESSION['cart']->remove($uprid);
         return $this->cartState([
-            'message' => 'Removed from cart',
+            'message' => ZenxTplShop::text('ZENX_TPL_TEXT_REMOVED_FROM_CART', 'Removed from cart'),
             'accessories' => $this->accessoriesForCart(),
         ]);
     }
@@ -561,6 +602,15 @@ class zcZenxCart extends base
         if ($coupon === null) {
             return ['ok' => false, 'error' => 'coupon', 'message' => 'Coupons are not available right now.'];
         }
+        // Core compares the coupon's minimum purchase with the order
+        // in $GLOBALS['order']; at checkout there is one, here there
+        // is not, so build it first (as computeCouponDiscount() does).
+        // Without it a minimum is skipped and, on Zen Cart 2.0.x,
+        // every coupon logs PHP warnings from ot_coupon.
+        if (!class_exists('order')) {
+            require_once DIR_WS_CLASSES . 'order.php';
+        }
+        $GLOBALS['order'] = new order();
         $coupon_id = $coupon->performValidations($code);
         $errors = $coupon->getValidationErrors();
         if (!empty($errors)) {
@@ -573,7 +623,7 @@ class zcZenxCart extends base
         }
         // Valid: store it exactly the way checkout does.
         $_SESSION['cc_id'] = (int)$coupon_id;
-        return $this->cartState(['message' => 'Coupon applied']);
+        return $this->cartState(['message' => ZenxTplShop::text('ZENX_TPL_TEXT_COUPON_APPLIED', 'Coupon applied')]);
     }
 
     /** Remove the applied coupon from the session. */
@@ -583,7 +633,7 @@ class zcZenxCart extends base
             return $err;
         }
         unset($_SESSION['cc_id']);
-        return $this->cartState(['message' => 'Coupon removed']);
+        return $this->cartState(['message' => ZenxTplShop::text('ZENX_TPL_TEXT_COUPON_REMOVED', 'Coupon removed')]);
     }
 
     /**
@@ -780,10 +830,13 @@ class zcZenxCart extends base
             return $state;
         }
         $discount = $this->computeCouponDiscount();
+        $estimateNote = '';
         // A visitor has no tax address yet, so a percent coupon comes back
-        // worked out before tax: bring it in line with the prices shown.
+        // worked out before tax: bring it in line with the prices shown,
+        // and say it is an estimate until they log in.
         if (defined('DISPLAY_PRICE_WITH_TAX') && DISPLAY_PRICE_WITH_TAX === 'true' && empty($_SESSION['customer_id'])
             && in_array($q->fields['coupon_type'], ['P', 'E'], true)) {
+            $estimateNote = ZenxTplShop::text('ZENX_TPL_TEXT_COUPON_ESTIMATE', 'Estimated until you log in.');
             $beforeTax = 0.0;
             foreach ($_SESSION['cart']->get_products() as $p) {
                 $beforeTax += (float)$p['final_price'] * (float)$p['quantity'] + (float)($p['onetime_charges'] ?? 0);
@@ -802,6 +855,7 @@ class zcZenxCart extends base
             'subtotal_formatted' => $fmt($subtotal),
             'total' => $total,
             'total_formatted' => $fmt($total),
+            'estimate_note' => $estimateNote,
         ];
         return $state;
     }

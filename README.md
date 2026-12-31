@@ -1,4 +1,8 @@
-# zenX Template Settings v1.0.15
+# zenX Template Settings v1.0.16
+
+Requires Zen Cart 2.0.0-2.2.3 and PHP 7.4 or higher (use a PHP
+version your Zen Cart release supports; tested with PHP 8.3 on
+Zen Cart 2.2.3). Source: https://github.com/jimmieJNS/zenx-template-settings
 
 Admin settings for the zenX commerce template: branding (logo/favicon),
 fonts, colors, labels, header/footer/homepage layouts, mega menu,
@@ -7,7 +11,8 @@ map, instant search suggestions, Quick View, and the Ajax pop-up cart.
 
 - Admin: Tools > zenX Template Settings (tabbed; Save Settings saves
   every tab together).
-- Settings are stored in hidden configuration group 900 as
+- Settings are stored in a hidden configuration group (Zen Cart
+  chooses its number) as
   `ZENX_TPL_*` keys on fresh installs. Pre-rename stores keep their
   `JNS_TPL_*` rows: they are dual-read (ZENX_ wins when both exist),
   dual-written on save, and never deleted by the installer (uninstall removes them), so no
@@ -28,14 +33,50 @@ map, instant search suggestions, Quick View, and the Ajax pop-up cart.
   `images/` folder (`zenx_bootstrap5/images/` when present, with the
   pre-rename template folder as fallback).
 
-Install via Tools > Plugin Manager. Upgrading from the pre-rename
-release: install this version, then delete the old plugin folder.
+Install via Tools > Plugin Manager. The zip contains `zc_plugins/`;
+copy that folder into your store so the plugin lives at
+`zc_plugins/ZenxTemplateSettings/v1.0.16/`.
+
+Upgrading: upgrade zenX Template Settings first, then zenX
+Template. In between, the store keeps working with the older
+template. If you use a shipping plugin and the free-shipping bar,
+name your free-shipping tags on Cart & Checkout right after
+upgrading (the bar stays hidden until you do, so it cannot promise
+free shipping on items that do not ship free). Upgrading from the
+pre-rename release: install this version, then delete the old
+plugin folder.
 Uninstall removes the settings (including old `JNS_TPL_` copies) and the admin page.
 Uploaded pictures and the two message files in `html_includes/` are kept; delete
 them by hand if you no longer want them.
 
 ## Changelog
 
+- **v1.0.16** — Showcase/showroom stores (prices shown, no selling)
+  and customers who may not buy can no longer buy through Quick
+  View or the pop-up cart; a customer with authorization status 3
+  sees prices again. Pop-up cart coupons check the minimum
+  purchase (core's own message) and log no PHP warnings on Zen
+  Cart 2.0.x. Free-shipping bar: new **free-shipping tags** setting
+  names the product Shipping field values that count (blank by
+  default; with zenX Shipping or Advanced Shipper installed the
+  bar/banner stays hidden until tags are named, and qualification
+  is strictly over the amount, matching the shipping plugin). No
+  shipping rule number is assumed any more. Line totals are
+  correct in zero-decimal currencies (yen). Searching "0 0" no
+  longer errors. Endless or oversized quantities are refused.
+  SVG uploads are checked against an element/attribute allowlist.
+  Stores with many main categories save without hitting PHP's
+  max_input_vars. The configuration group number is chosen by Zen
+  Cart instead of fixed at 900 (another plugin's group is never
+  hidden or removed). The second-banner button-links setting now
+  has a field on the Banner tab. New installs no longer start with
+  a shop-specific extra menu category. Storefront pop-up texts
+  live in a language file
+  (`catalog/includes/languages/english/extra_definitions/lang.zenx_template_settings.php`)
+  for translation; a visitor's percent-coupon discount is labelled
+  as an estimate until login. The zip now contains `zc_plugins/`.
+  Settings page checked in light and dark mode. Use with zenX
+  Template v1.0.31; upgrade Template Settings first (see above).
 - **v1.0.15** — Hardcoded-audit settings conversion with general defaults and defaults beside fields (see manifest changelog). Use with zenX Template v1.0.31.
 - **v1.0.14** — Free-shipping eligibility reads the zenX Shipping tag map (method 1) when zenX Shipping is installed, with Advanced Shipper method 1 as fallback. Use with zenX Template v1.0.30.
 

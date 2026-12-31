@@ -304,7 +304,9 @@ class zcZenxQuickview extends base
                 'qty_step' => $qtyStep,
                 'has_attributes' => $hasAttributes,
                 'requires_attributes' => $requiresAttributes,
-                'allow_add' => $allowAdd && !$hidden && !$isCfp && !$requiresAttributes,
+                // Showcase/showroom stores show the price but do not sell:
+                // mayBuy() is core's zen_run_normal() plus customer status.
+                'allow_add' => $allowAdd && !$hidden && !$isCfp && !$requiresAttributes && ZenxTplShop::mayBuy(),
                 'swatches' => $this->swatches($row),
                 'calculator' => [
                     'mode' => $calcMode,

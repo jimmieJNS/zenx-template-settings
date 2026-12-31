@@ -145,7 +145,8 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_MEGA_BANNER_LINK' => ['Mega menu banner link', '', 'text'],
         'ZENX_TPL_MEGA_BANNER_IMAGE' => ['Mega menu banner image', '', 'bannerfile'],
         'ZENX_TPL_MEGA_BANNER_OVERRIDES' => ['Mega menu banner per-category overrides', '', 'megabanneroverrides'],
-        'ZENX_TPL_FREE_SHIPPING_THRESHOLD' => ['Free shipping amount for the pop-up cart progress bar (0 = hide the bar; without Advanced Shipper every item counts)', zenx_tpl_free_shipping_default(), 'money'],
+        'ZENX_TPL_FREE_SHIPPING_THRESHOLD' => ['Free shipping amount for the pop-up cart progress bar (0 = hide the bar)', zenx_tpl_free_shipping_default(), 'money'],
+        'ZENX_TPL_FREE_SHIPPING_TAGS' => ['Free shipping: product "Shipping" field values (tags) that count toward the amount, separated by commas (blank = every item counts, unless a shipping plugin is installed, when the bar stays hidden until you name the tags that ship free)', '', 'text'],
         'ZENX_TPL_POPUP_CART' => ['Pop-up cart (Ajax add to cart)', '1', 'toggle'],
         'ZENX_TPL_CART_COUPON_CODES' => ['Coupon codes the pop-up cart may list, separated by commas (blank = list none; customers can still type a code)', '', 'text'],
         'ZENX_TPL_NO_FREE_SHIP_CATEGORIES' => ['Category IDs that never show the product-page free shipping message, separated by commas (includes their subcategories)', '', 'text'],
@@ -157,7 +158,7 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_PER_ROLL_WORDS' => ['Category name words that are never priced per sq ft', '', 'text'],
         'ZENX_TPL_ACCESSORY_CATEGORY_WORDS' => ['Category name words for accessories (no color swatches or calculator)', '', 'text'],
         'ZENX_TPL_ACCESSORY_PRODUCT_WORDS' => ['Product name words for accessories (no color swatches or calculator)', '', 'text'],
-        'ZENX_TPL_PARTS_CATEGORY' => ['Category name that gets its own extra main menu link (blank = none)', 'Replacement Parts', 'text'],
+        'ZENX_TPL_PARTS_CATEGORY' => ['Category name that gets its own extra main menu link (blank = none)', '', 'text'],
         'ZENX_TPL_PARTS_LABEL' => ['Label for that extra menu link', 'Parts', 'text'],
         'ZENX_TPL_CONTACT_EZPAGE' => ['EZ-Page number that also counts as your contact page, for the map (0 = none)', '0', 'int'],
         'ZENX_TPL_WELCOME_COUPON_CODE' => ['Welcome coupon code, listed only to shoppers who may use it (needs zenX Welcome Coupon; blank = none)', '', 'text'],
@@ -429,7 +430,53 @@ function zenx_tpl_clean_map_url(string $input): string {
 }
 
 /** Fresh installs start with the free shipping bar hidden (0);
- *  the shop sets its own amount in Template Settings. */
+ *  the shop sets its own amount in Template Settings. No shipping
+ *  table is consulted for the starting amount, so a table prefix
+ *  cannot change it. */
 function zenx_tpl_free_shipping_default(): string {
     return '0';
+}
+
+/**
+ * The configuration group that stores these settings, letting Zen
+ * Cart choose its number. An existing group is found through our
+ * own configuration rows first, then by its title; a new group is
+ * inserted without an id so the database assigns one (a fixed
+ * number such as 900 can already belong to another plugin, whose
+ * group must not be hidden or removed). Returns 0 when no group
+ * exists yet and $create is false.
+ */
+function zenx_tpl_config_group_id(bool $create = false): int {
+    global $db;
+    if (empty($db) || !defined('TABLE_CONFIGURATION') || !defined('TABLE_CONFIGURATION_GROUP')) return 0;
+    $r = $db->Execute("SELECT configuration_group_id FROM " . TABLE_CONFIGURATION
+        . " WHERE configuration_key LIKE 'ZENX\\_TPL\\_%' OR configuration_key LIKE 'JNS\\_TPL\\_%'"
+        . " ORDER BY configuration_id LIMIT 1");
+    if (!$r->EOF && (int)$r->fields['configuration_group_id'] > 0) {
+        $groupId = (int)$r->fields['configuration_group_id'];
+        // Rows left in another plugin's group by the old fixed number:
+        // only reuse the group when it is ours (or unclaimed by title).
+        $g = $db->Execute("SELECT configuration_group_title FROM " . TABLE_CONFIGURATION_GROUP
+            . " WHERE configuration_group_id = " . $groupId . " LIMIT 1");
+        if ($g->EOF || (string)$g->fields['configuration_group_title'] === 'zenX Template') {
+            return $groupId;
+        }
+        if (!$create) return $groupId;
+        // fall through: create our own group and move our rows below
+    } else {
+        $g = $db->Execute("SELECT configuration_group_id FROM " . TABLE_CONFIGURATION_GROUP
+            . " WHERE configuration_group_title = 'zenX Template' ORDER BY configuration_group_id LIMIT 1");
+        if (!$g->EOF) return (int)$g->fields['configuration_group_id'];
+        if (!$create) return 0;
+    }
+    $db->Execute("INSERT INTO " . TABLE_CONFIGURATION_GROUP
+        . " (configuration_group_title, configuration_group_description, sort_order, visible)"
+        . " VALUES ('zenX Template', 'zenX template settings', 900, 0)");
+    $groupId = (int)$db->insert_ID();
+    if ($groupId > 0) {
+        // Move any of our rows that sat in another plugin's group.
+        $db->Execute("UPDATE " . TABLE_CONFIGURATION . " SET configuration_group_id = " . $groupId
+            . " WHERE configuration_key LIKE 'ZENX\\_TPL\\_%' OR configuration_key LIKE 'JNS\\_TPL\\_%'");
+    }
+    return $groupId;
 }

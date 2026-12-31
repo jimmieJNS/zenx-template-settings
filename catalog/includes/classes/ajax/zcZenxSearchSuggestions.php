@@ -87,7 +87,12 @@ class zcZenxSearchSuggestions extends base
         }
         $this->loadHelpers();
         $lang = (int)($_SESSION['languages_id'] ?? 1);
-        $terms = array_slice(array_values(array_filter(explode(' ', $query))), 0, 5);
+        // 'strlen' keeps the word "0"; plain array_filter() drops it and
+        // a search for "0 0" left an empty AND condition (MySQL error).
+        $terms = array_slice(array_values(array_filter(explode(' ', $query), 'strlen')), 0, 5);
+        if (!$terms) {
+            return ['ok' => true, 'query' => $query, 'products' => [], 'categories' => [], 'brands' => []];
+        }
         $whole = $this->like($query);
 
         // Every term must hit name/model/brand; prefix hits score highest so

@@ -11,5 +11,11 @@ if (class_exists('AdminRequestSanitizer')) {
         // Mega menu arrays are whitelist-validated in zenx_template_settings.php.
         'zenx_mega_banner_override' => ['sanitizerType' => 'NULL_ACTION', 'method' => 'post', 'pages' => ['zenx_template_settings']],
         'zenx_nav_visible' => ['sanitizerType' => 'NULL_ACTION', 'method' => 'post', 'pages' => ['zenx_template_settings']],
+        // Packed JSON for category-sized groups (max_input_vars):
+        // whitelist-validated in zenx_template_settings.php.
+        'zenx_nav_visible_json' => ['sanitizerType' => 'NULL_ACTION', 'method' => 'post', 'pages' => ['zenx_template_settings']],
+        'zenx_catalog_categories_json' => ['sanitizerType' => 'NULL_ACTION', 'method' => 'post', 'pages' => ['zenx_template_settings']],
+        'zenx_mega_banner_override_json' => ['sanitizerType' => 'NULL_ACTION', 'method' => 'post', 'pages' => ['zenx_template_settings']],
+        'zenx_home_slides_json' => ['sanitizerType' => 'NULL_ACTION', 'method' => 'post', 'pages' => ['zenx_template_settings']],
     ]);
 }

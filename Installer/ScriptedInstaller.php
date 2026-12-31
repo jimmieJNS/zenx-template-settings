@@ -127,15 +127,16 @@ class ScriptedInstaller extends ScriptedInstallBase
         global $db;
         require_once dirname(__DIR__) . '/admin/includes/zenx_tpl_defs.php';
 
-        // Configuration group 900 "zenX Template" stores the values, but stays
-        // hidden from the Configuration menu: the settings page lives in Tools.
-        $check = $db->Execute("SELECT configuration_group_id FROM " . TABLE_CONFIGURATION_GROUP . " WHERE configuration_group_id = 900");
-        if ($check->EOF) {
-            $db->Execute("INSERT INTO " . TABLE_CONFIGURATION_GROUP . "
-                (configuration_group_id, configuration_group_title, configuration_group_description, sort_order, visible)
-                VALUES (900, 'zenX Template', 'zenX template settings', 900, 0)");
-        } else {
-            $db->Execute("UPDATE " . TABLE_CONFIGURATION_GROUP . " SET visible = 0 WHERE configuration_group_id = 900");
+        // The "zenX Template" configuration group stores the values but
+        // stays hidden from the Configuration menu: the settings page
+        // lives in Tools. Zen Cart/the database chooses the group
+        // number; a fixed number can already belong to another plugin,
+        // whose group must not be hidden or removed.
+        $groupId = zenx_tpl_config_group_id(true);
+        if ($groupId > 0) {
+            $db->Execute("UPDATE " . TABLE_CONFIGURATION_GROUP . " SET visible = 0
+                WHERE configuration_group_id = " . $groupId
+                . " AND configuration_group_title = 'zenX Template'");
         }
 
         $sort = 10;
@@ -145,7 +146,7 @@ class ScriptedInstaller extends ScriptedInstallBase
                 'configuration_title' => $title,
                 'configuration_value' => $default,
                 'configuration_description' => 'Managed on Tools > zenX Template Settings. Do not edit the secret keys here.',
-                'configuration_group_id' => 900,
+                'configuration_group_id' => $groupId,
                 'sort_order' => $sort++,
             ]);
         }
@@ -206,11 +207,19 @@ class ScriptedInstaller extends ScriptedInstallBase
         $zenxKeys = array_keys(zenx_tpl_setting_defs());
         $this->zenxDeleteConfigurationKeys(array_merge($zenxKeys, ['ZENX_TPL_GREVIEWS_PLACES_API_KEY'],
             array_map(static fn($k) => 'JNS_' . substr((string)$k, 5), $zenxKeys)));
-        // Remove the hidden configuration group too, unless something else still uses it.
+        // Remove our hidden configuration group too, unless something
+        // else still uses it. Only a group titled "zenX Template" is
+        // ever removed, so another plugin's group is left alone.
         global $db;
-        $left = $db->Execute("SELECT configuration_id FROM " . TABLE_CONFIGURATION . " WHERE configuration_group_id = 900 LIMIT 1");
-        if ($left->EOF) {
-            $db->Execute("DELETE FROM " . TABLE_CONFIGURATION_GROUP . " WHERE configuration_group_id = 900");
+        $groupId = zenx_tpl_config_group_id(false);
+        if ($groupId > 0) {
+            $left = $db->Execute("SELECT configuration_id FROM " . TABLE_CONFIGURATION
+                . " WHERE configuration_group_id = " . $groupId . " LIMIT 1");
+            if ($left->EOF) {
+                $db->Execute("DELETE FROM " . TABLE_CONFIGURATION_GROUP
+                    . " WHERE configuration_group_id = " . $groupId
+                    . " AND configuration_group_title = 'zenX Template'");
+            }
         }
         parent::executeUninstall();
     }
