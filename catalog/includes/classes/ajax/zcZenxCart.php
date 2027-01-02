@@ -215,6 +215,20 @@ class zcZenxCart extends base
         $allAlwaysFree = $hasAlwaysFree && !$hasPaidLine;
         $remaining = $allAlwaysFree ? 0.0 : max(0.0, $threshold - $eligible);
         $showBar = $threshold > 0 && !$this->freeShippingBarHidden;
+        $qualified = $showBar && ($allAlwaysFree
+            || ($this->freeShippingStrictlyOver ? $eligible > $threshold : $eligible >= $threshold));
+        if ($showBar && !$qualified) {
+            // Never "You're $0.00 away": exactly at the amount with a
+            // shipping plugin (strictly over), or prices with more
+            // decimals than are shown, still need a little more.
+            // Show at least the smallest unit of the currency.
+            $decimals = 2;
+            $code = $_SESSION['currency'] ?? '';
+            if (isset($currencies->currencies[$code]['decimal_places'])) {
+                $decimals = max(0, (int)$currencies->currencies[$code]['decimal_places']);
+            }
+            $remaining = max($remaining, pow(10, -$decimals));
+        }
         return [
             'show_bar' => $showBar,
             'threshold' => $currencies->format($showBar ? $threshold : 0.0),
@@ -224,8 +238,7 @@ class zcZenxCart extends base
                 : (int)min(100, round($eligible / $threshold * 100))),
             // Shipping plugins grant free shipping only strictly over
             // their threshold; exactly at it is not yet qualified.
-            'qualified' => $showBar && ($allAlwaysFree
-                || ($this->freeShippingStrictlyOver ? $eligible > $threshold : $eligible >= $threshold)),
+            'qualified' => $qualified,
             'has_eligible' => $allAlwaysFree || $eligible > 0,
             'has_ineligible' => $hasIneligible,
             'has_always_free' => $hasAlwaysFree,
@@ -340,7 +353,7 @@ class zcZenxCart extends base
                 'url' => $this->productUrl($id),
                 'price' => (int)($row['map_enabled'] ?? 0) === 1
                     ? ((float)($row['map_price'] ?? 0) > 0
-                        ? $currencies->format((float)$row['map_price']) . ' For an even lower price, add to cart.'
+                        ? $currencies->format((float)$row['map_price']) . ' ' . ZenxTplShop::text('ZENX_TPL_TEXT_LOWER_PRICE', 'For an even lower price, add to cart.')
                         : ZenxTplShop::text('ZENX_TPL_TEXT_PRICED_TOO_LOW', 'Priced so low, we\'re not able to advertise it. Add to cart for price.'))
                     : ZenxTplShop::money($price, ZenxTplShop::taxRate($id)),
                 'qty' => $min > 1 ? $min : 1,
@@ -431,7 +444,7 @@ class zcZenxCart extends base
         // File-upload attributes need the normal product form, never Ajax.
         if (!empty($_FILES) || (int)($_POST['number_of_uploads'] ?? 0) > 0) {
             return ['ok' => false, 'error' => 'needs_options',
-                'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS', 'Please choose your options on the product page.'),
+                'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS_MESSAGE', 'Please choose your options on the product page.'),
                 'product_url' => $this->productUrl($pid)];
         }
         $attributes = [];
@@ -441,7 +454,7 @@ class zcZenxCart extends base
                 // TypeError; refuse it here instead of logging an error.
                 if (is_array($value) && defined('TEXT_PREFIX') && strpos((string)$option, TEXT_PREFIX) === 0) {
                     return ['ok' => false, 'error' => 'needs_options',
-                        'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS', 'Please choose your options on the product page.'),
+                        'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS_MESSAGE', 'Please choose your options on the product page.'),
                         'product_url' => $this->productUrl($pid)];
                 }
                 if (is_array($value)) {
@@ -459,7 +472,7 @@ class zcZenxCart extends base
         }
         if (zen_requires_attribute_selection($pid) && $attributes === []) {
             return ['ok' => false, 'error' => 'needs_options',
-                'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS', 'Please choose your options on the product page.'),
+                'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS_MESSAGE', 'Please choose your options on the product page.'),
                 'product_url' => $this->productUrl($pid)];
         }
         foreach ($attributes as $option => $value) {
@@ -467,14 +480,14 @@ class zcZenxCart extends base
             foreach ($values as $v) {
                 if (zen_get_attributes_valid($pid, (string)$option, $v) === false) {
                     return ['ok' => false, 'error' => 'needs_options',
-                        'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS', 'Please choose your options on the product page.'),
+                        'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS_MESSAGE', 'Please choose your options on the product page.'),
                         'product_url' => $this->productUrl($pid)];
                 }
                 if (strpos((string)$option, TEXT_PREFIX) !== 0) {
                     $check = zen_get_attribute_details($pid, (int)$option, (int)$v);
                     if ($check->EOF) {
                         return ['ok' => false, 'error' => 'needs_options',
-                            'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS', 'Please choose your options on the product page.'),
+                            'message' => ZenxTplShop::text('ZENX_TPL_TEXT_CHOOSE_OPTIONS_MESSAGE', 'Please choose your options on the product page.'),
                             'product_url' => $this->productUrl($pid)];
                     }
                 }
@@ -485,8 +498,12 @@ class zcZenxCart extends base
         // the database column, both ending in MySQL errors in the log.
         if (!is_scalar($qtyRaw) || !is_numeric($qtyRaw)
             || !is_finite((float)$qtyRaw) || (float)$qtyRaw <= 0 || (float)$qtyRaw > 1000000) {
+            $tooLarge = is_scalar($qtyRaw) && is_numeric($qtyRaw)
+                && (!is_finite((float)$qtyRaw) || (float)$qtyRaw > 1000000);
             return ['ok' => false, 'error' => 'quantity',
-                'message' => ZenxTplShop::text('ZENX_TPL_TEXT_QUANTITY', 'Please enter a quantity greater than zero.')];
+                'message' => $tooLarge
+                    ? ZenxTplShop::text('ZENX_TPL_TEXT_QUANTITY_TOO_LARGE', 'Please enter a quantity of 1,000,000 or less.')
+                    : ZenxTplShop::text('ZENX_TPL_TEXT_QUANTITY', 'Please enter a quantity greater than zero.')];
         }
         $qty = $_SESSION['cart']->adjust_quantity((float)$qtyRaw, $pid, 'shopping_cart');
         $max = (float)zen_get_products_quantity_order_max($pid);
@@ -610,7 +627,15 @@ class zcZenxCart extends base
         if (!class_exists('order')) {
             require_once DIR_WS_CLASSES . 'order.php';
         }
-        $GLOBALS['order'] = new order();
+        try {
+            $GLOBALS['order'] = new order();
+        } catch (Throwable $e) {
+            // A customer with no address at all makes core's order
+            // class stop with a TypeError; refuse the coupon with a
+            // handled message instead of a fatal (as
+            // computeCouponDiscount() already does).
+            return ['ok' => false, 'error' => 'coupon', 'message' => ZenxTplShop::text('ZENX_TPL_TEXT_COUPONS_UNAVAILABLE', 'Coupons are not available right now.')];
+        }
         $coupon_id = $coupon->performValidations($code);
         $errors = $coupon->getValidationErrors();
         if (!empty($errors)) {

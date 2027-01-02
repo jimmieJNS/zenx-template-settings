@@ -1,4 +1,4 @@
-# zenX Template Settings v1.0.16
+# zenX Template Settings v1.0.17
 
 Requires Zen Cart 2.0.0-2.2.3 and PHP 7.4 or higher (use a PHP
 version your Zen Cart release supports; tested with PHP 8.3 on
@@ -35,8 +35,16 @@ map, instant search suggestions, Quick View, and the Ajax pop-up cart.
 
 Install via Tools > Plugin Manager. The zip contains `zc_plugins/`;
 copy that folder into your store so the plugin lives at
-`zc_plugins/ZenxTemplateSettings/v1.0.16/`.
+`zc_plugins/ZenxTemplateSettings/v1.0.17/`.
 
+Upgrading straight from v1.0.11: the Store Rules settings
+(flooring, plank and accessory words, category numbers, contact
+EZ-Page) start blank, because they were fixed in the code before
+v1.0.13; fill them in on the Store Rules tab for your store. If an
+older version shared configuration group 900 with another plugin,
+that other plugin's group may still be marked hidden after
+upgrading; unhide it in Admin > Configuration if its settings
+page is missing.
 Upgrading: upgrade zenX Template Settings first, then zenX
 Template. In between, the store keeps working with the older
 template. If you use a shipping plugin and the free-shipping bar,
@@ -51,6 +59,27 @@ them by hand if you no longer want them.
 
 ## Changelog
 
+- **v1.0.17** — An HTML code such as `&quot;` typed in a homepage
+  slide or a category banner no longer wipes them all (and deletes
+  the slide pictures) on save; a packed group that cannot be read
+  stops the save with an error and keeps the stored settings and
+  pictures. Ordinary SVG logos from Illustrator, Inkscape, Figma
+  and Canva are accepted again (XML declaration, plain DOCTYPE,
+  editor notes such as Inkscape/Sodipodi/RDF metadata, and
+  same-file gradient references like `fill:url(#a)`), while
+  script-bearing SVGs are still refused — including UTF-16 files,
+  scripts hidden inside editor-note elements, `data-x:href` links,
+  and external `url(...)` / `image-set(...)` / CSS-escape
+  references in any attribute. Product-card button wording fix
+  included: the tile reads "Choose Options" again and the long
+  wording is only the pop-up message. The free-shipping bar never
+  says "$0.00 away" when the cart has not qualified yet (at least
+  one cent, or the smallest unit of the currency). A too-large
+  quantity gets its own message instead of "greater than zero".
+  The "even lower price" text moved to the language file. A coupon
+  for a customer with no address is refused with a message instead
+  of a PHP error. Use with zenX Template v1.0.32 or newer; upgrade
+  Template Settings first (see above).
 - **v1.0.16** — Showcase/showroom stores (prices shown, no selling)
   and customers who may not buy can no longer buy through Quick
   View or the pop-up cart; a customer with authorization status 3

@@ -6,11 +6,16 @@ if (!defined('IS_ADMIN_FLAG')) { die('Illegal Access'); }
  * To translate: copy this file into your language's
  * extra_definitions folder and change the texts; the English
  * wording in the code is only a fallback.
+ * Texts with %s are sprintf() patterns: keep the %s (it is filled
+ * in with a phone number or coupon code) and write a percent
+ * sign as %% so it prints as one %.
  */
 $define = [
     'ZENX_TPL_TEXT_LOGIN_FOR_PRICES' => 'Please log in to see prices and order.',
     'ZENX_TPL_TEXT_NOT_SELLING' => 'This store is not taking orders online right now.',
     'ZENX_TPL_TEXT_QUANTITY' => 'Please enter a quantity greater than zero.',
+    'ZENX_TPL_TEXT_QUANTITY_TOO_LARGE' => 'Please enter a quantity of 1,000,000 or less.',
+    'ZENX_TPL_TEXT_LOWER_PRICE' => 'For an even lower price, add to cart.',
     'ZENX_TPL_TEXT_ADDED_TO_CART' => 'Added to cart',
     'ZENX_TPL_TEXT_REMOVED_FROM_CART' => 'Removed from cart',
     'ZENX_TPL_TEXT_COUPON_APPLIED' => 'Coupon applied',
@@ -26,7 +31,7 @@ $define = [
     'ZENX_TPL_TEXT_CALL_FOR_PRICE' => 'Call for Price',
     'ZENX_TPL_TEXT_CALL_PHONE' => 'Call %s.',
     'ZENX_TPL_TEXT_CANNOT_ADD_ONLINE' => 'This product cannot be added to the cart online.',
-    'ZENX_TPL_TEXT_CHOOSE_OPTIONS' => 'Please choose your options on the product page.',
+    'ZENX_TPL_TEXT_CHOOSE_OPTIONS_MESSAGE' => 'Please choose your options on the product page.',
     'ZENX_TPL_TEXT_MAX_QUANTITY' => 'Maximum quantity for this product is in your cart.',
     'ZENX_TPL_TEXT_QUANTITY_ADJUSTED' => 'Quantity adjusted to available stock.',
     'ZENX_TPL_TEXT_OUT_OF_STOCK' => 'That product is out of stock.',

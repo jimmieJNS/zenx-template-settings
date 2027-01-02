@@ -214,7 +214,7 @@ class zcZenxQuickview extends base
         $isMap = (int)($row['map_enabled'] ?? 0) === 1;
         $mapMessage = $isMap && !$hidden
             ? ((float)($row['map_price'] ?? 0) > 0
-                ? $currencies->format((float)$row['map_price']) . ' For an even lower price, add to cart.'
+                ? $currencies->format((float)$row['map_price']) . ' ' . ZenxTplShop::text('ZENX_TPL_TEXT_LOWER_PRICE', 'For an even lower price, add to cart.')
                 : ZenxTplShop::text('ZENX_TPL_TEXT_PRICED_TOO_LOW', 'Priced so low, we\'re not able to advertise it. Add to cart for price.'))
             : '';
         $hidePrice = $hidden || $isMap || $isCfp;

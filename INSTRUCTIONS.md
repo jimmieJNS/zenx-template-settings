@@ -14,7 +14,7 @@ Source: https://github.com/jimmieJNS/zenx-template-settings
 1. Install the zenX template first and select it in
    Admin > Tools > Template Selection.
 2. Copy the zip's `zc_plugins/` folder into your store so the plugin
-   lives at `zc_plugins/ZenxTemplateSettings/v1.0.16/`.
+   lives at `zc_plugins/ZenxTemplateSettings/v1.0.17/`.
 3. Admin > Modules > Plugin Manager > install **zenX Template Settings**.
 4. Admin > Tools > zenX Template Settings (tabbed; Save Settings saves
    every tab together): branding (logo/favicon), fonts, colors,
@@ -39,6 +39,13 @@ Upgrade zenX Template Settings first, then zenX Template; the store
 keeps working with the older template in between. After upgrading,
 name your free-shipping tags (Cart & Checkout) if you use a
 shipping plugin and the free-shipping bar.
+Upgrading straight from v1.0.11: the Store Rules settings (flooring,
+plank and accessory words, category numbers, contact EZ-Page) start
+blank, because they were fixed in the code before v1.0.13; fill them
+in on the Store Rules tab for your store. If an older version shared
+configuration group 900 with another plugin, that other plugin's
+group may still be marked hidden after upgrading; unhide it in
+Admin > Configuration if its settings page is missing.
 
 ## Uninstall / purge
 Uninstall removes the settings and admin page. Uploaded logo/banner

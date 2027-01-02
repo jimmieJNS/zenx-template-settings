@@ -173,7 +173,14 @@ function zenx_admin_decode_entities($s) {
 function zenx_packed_list($jsonField, $fallback) {
     $json = $_POST[$jsonField] ?? null;
     if (is_string($json) && trim($json) !== '') {
-        $decoded = json_decode(zenx_admin_decode_entities($json), true);
+        // Decode the JSON as sent: HTML codes typed inside a text
+        // field (such as &quot;) are data, not JSON syntax, and
+        // decoding entities in the whole JSON text first turned
+        // them into bare quotes that made the JSON unreadable and
+        // wiped every slide/banner on save. Each text is decoded
+        // on its own afterward. Core's filter leaves these fields
+        // alone (see init_zenx_template_settings.php).
+        $decoded = json_decode($json, true);
         if (is_array($decoded)) return array_map('intval', $decoded);
     }
     return array_map('intval', (array)$fallback);
@@ -181,10 +188,21 @@ function zenx_packed_list($jsonField, $fallback) {
 function zenx_packed_rows($jsonField, $fallback) {
     $json = $_POST[$jsonField] ?? null;
     if (is_string($json) && trim($json) !== '') {
-        $decoded = json_decode(zenx_admin_decode_entities($json), true);
+        $decoded = json_decode($json, true);
         if (is_array($decoded)) return $decoded;
     }
     return (array)$fallback;
+}
+/**
+ * True when a packed JSON field was sent filled but cannot be
+ * read as a JSON array. The save stops on this (before any
+ * upload or delete) instead of treating the group as empty,
+ * which would wipe the stored slides/banners and their pictures.
+ */
+function zenx_packed_json_unreadable($jsonField) {
+    $json = $_POST[$jsonField] ?? null;
+    if (!is_string($json) || trim($json) === '') return false;
+    return !is_array(json_decode($json, true));
 }
 function zenx_logo_dir() {
     $zenx = DIR_FS_CATALOG . 'includes/templates/zenx_bootstrap5/images/';
@@ -225,6 +243,21 @@ function zenx_logo_dimensions($path, $ext) {
 function zenx_svg_is_clean($svg) {
     $svg = (string)$svg;
     if ($svg === '' || strlen($svg) > 2 * 1024 * 1024) return false;
+    // UTF-8 only: a UTF-16 file slips past the single-byte tests
+    // below, and its DOCTYPE can add an event handler the DOM
+    // check never sees. Then take off a byte-order mark, a plain
+    // XML declaration and a plain DOCTYPE (what Illustrator,
+    // Inkscape and Canva write) before the strict tests. The
+    // patterns are narrow on purpose: another encoding, a
+    // DOCTYPE anywhere but the start, or one with declarations
+    // of its own in [ ] is still refused, so this check never
+    // reads a different document from the one a browser reads.
+    if (strpos($svg, "\0") !== false || !preg_match('//u', $svg)) return false;
+    $svg = (string)preg_replace('/^\xEF\xBB\xBF/', '', $svg);
+    $svg = (string)preg_replace('/^\s*<\?xml\s+version\s*=\s*(["\'])1\.[01]\1(?:\s+encoding\s*=\s*(["\'])utf-8\2)?(?:\s+standalone\s*=\s*(["\'])(?:yes|no)\3)?\s*\?>/i', '', $svg);
+    $svg = (string)preg_replace('/^((?>\s+|<!--.*?-->)*+)<!DOCTYPE\s+svg(?:\s+PUBLIC\s+"[^"<>]*"\s+"[^"<>]*")?\s*>/s', '$1', $svg);
+    $svg = trim($svg);
+    if ($svg === '') return false;
     if (preg_match('/<!DOCTYPE|<!ENTITY|<\?/i', $svg)) return false;
     $tags = array_flip(['svg','g','defs','title','desc','metadata','path','rect','circle',
         'ellipse','line','polyline','polygon','text','tspan','textpath','use','symbol',
@@ -254,26 +287,47 @@ function zenx_svg_is_clean($svg) {
         'specularexponent','limitingconeangle','azimuth','elevation','scale',
         'xchannelselector','ychannelselector','href','xlink:href','target','rel',
         'color-interpolation','color-interpolation-filters','shape-rendering',
-        'text-rendering','image-rendering','overflow','cursor','pointer-events']);
-    $attrOk = function ($tag, $name, $value) use ($attrs) {
+        'text-rendering','image-rendering','overflow','cursor','pointer-events',
+        // Ordinary drawing-program output (Illustrator, Inkscape,
+        // Figma, Canva): gradient focal point, filter region and
+        // flood/lighting values, text layout, blend modes.
+        'fx','fy','fr','xml:space','xml:lang','enable-background','zoomandpan',
+        'filterunits','primitiveunits','flood-color','flood-opacity',
+        'lighting-color','vector-effect','paint-order','mix-blend-mode',
+        'isolation','baseprofile','font-stretch','font-variant','word-spacing',
+        'baseline-shift']);
+    $editorNs = '#^(http://www\.inkscape\.org/|http://sodipodi\.|http://ns\.adobe\.com/|http://www\.w3\.org/1999/02/22-rdf-syntax-ns|http://purl\.org/dc/|http://creativecommons\.org/ns|http://web\.resource\.org/cc/|http://www\.bohemiancoding\.com/sketch/|http://www\.serif\.com/)#';
+    // Style test for <style> blocks and attribute values alike.
+    // References inside the same file (a gradient fill such as
+    // fill:url(#a)) are taken out first; any other url(, a CSS
+    // escape (backslash), image-set or @import can pull a picture
+    // or style from another site and is refused.
+    $cssOk = function ($css) {
+        $css = preg_replace('/url\s*\(\s*(["\']?)#[A-Za-z_][\w.:-]*\1\s*\)/i', 'none', (string)$css);
+        return !preg_match('/@import|url\s*\(|expression\s*\(|javascript\s*:|behavior\s*:|image-set|\\\\/i', (string)$css);
+    };
+    $attrOk = function ($tag, $name, $value, $ns = null) use ($attrs, $cssOk, $editorNs) {
+        // Editor-note attributes (inkscape:, sodipodi:, RDF and
+        // friends) are inert in a browser; skip them. Everything
+        // else goes through the normal list.
+        if ($ns !== null && preg_match($editorNs, (string)$ns)) return true;
         $name = strtolower($name);
         if (strpos($name, 'xmlns:') === 0 || $name === 'xmlns') return true;
-        if (!isset($attrs[$name])) return false;
+        // data- names (Illustrator's data-name) only with no colon
+        // in them: data-x:href can be a real link.
+        if (!isset($attrs[$name]) && !preg_match('/^data-[a-z0-9_.-]+$/D', $name)) return false;
         $value = trim((string)$value);
         if ($name === 'href' || $name === 'xlink:href') {
             $isFragment = strpos($value, '#') === 0;
             $isRaster = $tag === 'image'
                 && preg_match('#^data:image/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=\s]+$#', $value);
             if (!$isFragment && !$isRaster) return false;
-        }
-        if ($name === 'style'
-            && preg_match('/url\s*\(|expression\s*\(|javascript\s*:|behavior\s*:/i', $value)) {
+        } elseif (!$cssOk($value)) {
+            // Every attribute except href, not only style: a fill,
+            // clip-path or filter can carry url(...) too.
             return false;
         }
         return !preg_match('/javascript\s*:|data\s*:\s*text\/html/i', $value);
-    };
-    $cssOk = function ($css) {
-        return !preg_match('/@import|url\s*\(|expression\s*\(|javascript\s*:|behavior\s*:/i', (string)$css);
     };
     if (!class_exists('DOMDocument')) {
         // No DOM extension on this host: same allowlist, checked with
@@ -310,19 +364,29 @@ function zenx_svg_is_clean($svg) {
     libxml_use_internal_errors($prev);
     if (!$ok || !$doc->documentElement) return false;
     if (strtolower($doc->documentElement->localName) !== 'svg') return false;
-    $walk = function ($node) use (&$walk, $tags, $attrOk, $cssOk) {
+    $walk = function ($node) use (&$walk, $tags, $attrOk, $cssOk, $editorNs) {
         foreach ($node->childNodes as $child) {
             if ($child->nodeType === XML_COMMENT_NODE || $child->nodeType === XML_TEXT_NODE
                 || $child->nodeType === XML_CDATA_SECTION_NODE) {
                 continue;
             }
             if ($child->nodeType !== XML_ELEMENT_NODE) return false;
+            // Editor-note elements (Inkscape, Sodipodi, Adobe, RDF,
+            // Dublin Core, Creative Commons, Sketch, Serif) are
+            // ignored by browsers, but a script inside one still
+            // runs, so check everything inside them instead of
+            // skipping them whole.
+            if (preg_match($editorNs, (string)$child->namespaceURI)) {
+                if (!$walk($child)) return false;
+                continue;
+            }
+            if ($child->namespaceURI !== null && $child->namespaceURI !== 'http://www.w3.org/2000/svg') return false;
             $tag = strtolower($child->localName);
             if (!isset($tags[$tag])) return false;
             if ($tag === 'style' && !$cssOk($child->textContent)) return false;
             if ($child->attributes) {
                 foreach ($child->attributes as $attr) {
-                    if (!$attrOk($tag, $attr->nodeName, $attr->nodeValue)) return false;
+                    if (!$attrOk($tag, $attr->nodeName, $attr->nodeValue, $attr->namespaceURI)) return false;
                 }
             }
             if (!$walk($child)) return false;
@@ -330,9 +394,10 @@ function zenx_svg_is_clean($svg) {
         return true;
     };
     $root = $doc->documentElement;
+    if ($root->namespaceURI !== null && $root->namespaceURI !== 'http://www.w3.org/2000/svg') return false;
     if ($root->attributes) {
         foreach ($root->attributes as $attr) {
-            if (!$attrOk('svg', $attr->nodeName, $attr->nodeValue)) return false;
+            if (!$attrOk('svg', $attr->nodeName, $attr->nodeValue, $attr->namespaceURI)) return false;
         }
     }
     return $walk($root);
@@ -537,6 +602,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         zen_redirect(zen_href_link(FILENAME_ZENX_TEMPLATE_SETTINGS, 'tab=' . $activeTab));
     }
     $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : 'save';
+    // A packed group that arrived filled but unreadable stops the
+    // whole save here, before any upload or picture delete, so the
+    // stored slides/banners and their pictures are kept as they
+    // are instead of being saved as empty.
+    if ($action !== 'reset') {
+        foreach (['zenx_home_slides_json' => 'Homepage slides',
+                  'zenx_mega_banner_override_json' => 'Category banners',
+                  'zenx_nav_visible_json' => 'Main menu categories',
+                  'zenx_catalog_categories_json' => 'Catalog download categories'] as $packedField => $packedLabel) {
+            if (zenx_packed_json_unreadable($packedField)) {
+                $messageStack->add_session($packedLabel . ' could not be read, so nothing was saved and your stored settings and pictures were kept. Please reload this page and try again.', 'error');
+                zen_redirect(zen_href_link(FILENAME_ZENX_TEMPLATE_SETTINGS, 'tab=' . $activeTab));
+            }
+        }
+    }
     $errors = [];
     $values = [];
     $oldLogoFile = zenx_logo_current_file();

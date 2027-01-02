@@ -146,7 +146,7 @@ function zenx_tpl_setting_defs(): array {
         'ZENX_TPL_MEGA_BANNER_IMAGE' => ['Mega menu banner image', '', 'bannerfile'],
         'ZENX_TPL_MEGA_BANNER_OVERRIDES' => ['Mega menu banner per-category overrides', '', 'megabanneroverrides'],
         'ZENX_TPL_FREE_SHIPPING_THRESHOLD' => ['Free shipping amount for the pop-up cart progress bar (0 = hide the bar)', zenx_tpl_free_shipping_default(), 'money'],
-        'ZENX_TPL_FREE_SHIPPING_TAGS' => ['Free shipping: product "Shipping" field values (tags) that count toward the amount, separated by commas (blank = every item counts, unless a shipping plugin is installed, when the bar stays hidden until you name the tags that ship free)', '', 'text'],
+        'ZENX_TPL_FREE_SHIPPING_TAGS' => ['Free shipping: product "Shipping" field values (tags) that count toward the amount, separated by commas (blank = every item counts, unless a shipping plugin is installed, when the bar stays hidden until you name the tags that ship free). The bar only follows this amount and these tags, so also check in your shipping plugin that its free-shipping rule is on, its amount matches the one above, and no item is over its length limit', '', 'text'],
         'ZENX_TPL_POPUP_CART' => ['Pop-up cart (Ajax add to cart)', '1', 'toggle'],
         'ZENX_TPL_CART_COUPON_CODES' => ['Coupon codes the pop-up cart may list, separated by commas (blank = list none; customers can still type a code)', '', 'text'],
         'ZENX_TPL_NO_FREE_SHIP_CATEGORIES' => ['Category IDs that never show the product-page free shipping message, separated by commas (includes their subcategories)', '', 'text'],
